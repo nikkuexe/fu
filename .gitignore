@@ -1,0 +1,11 @@
+*~
+Makefile
+Makefile.old
+blib/
+pm_to_blib
+MANIFEST
+MANIFEST.bak
+FU-*/
+FU.bs
+FU.c
+FU.o
