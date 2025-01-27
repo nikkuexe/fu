@@ -8,4 +8,6 @@ WriteMakefile(
     META_MERGE => {
         dynamic_config => 0,
     },
+    OPTIMIZE => '-g -O2 -Wall -Wextra',
+    depend => { '$(OBJECT)', 'c/*.c' },
 );
