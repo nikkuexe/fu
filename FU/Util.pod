@@ -17,16 +17,13 @@ doesn't believe in the concept of a "batteries included" standard library.
 
 This module comes with a custom C-based JSON parser and formatter. These
 functions conform strictly to L<RFC-8259|https://tools.ietf.org/html/rfc8259>,
-non-standard extensions are not supported and never will be.
+non-standard extensions are not supported and never will be. It also happens to
+be pretty fast, refer to L<FU::Benchmarks> for some numbers.
 
 JSON booleans are decoded into C<builtin::true> and C<builtin::false>. When
 formatting, those builtin constants are the I<only> recognized boolean values -
 alternative representations such as C<JSON::PP::true> and C<JSON::PP::false>
 are not recognized and attempting to format such values will croak.
-
-I<TODO: point to benchmarks.>
-
-I<TODO: FU::JSON wrapper with somewhat-compatible JSON::{PP,XS} API>
 
 =over
 
