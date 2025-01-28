@@ -1,5 +1,7 @@
 #!/usr/bin/perl
 
+exit if @ARGV && @ARGV[0] eq 'bench';
+
 # Can be invoked as:
 #   ./bench.PL          # (or 'make bench') generates FU/Benchmarks.pod
 #   ./bench.PL regex    # run benchmark(s) matching the regex
