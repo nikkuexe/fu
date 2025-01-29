@@ -1,4 +1,9 @@
 use ExtUtils::MakeMaker;
+use Config;
+
+os_unsupported if $Config{ivsize} < 8;
+os_unsupported if $Config{usequadmath};
+
 WriteMakefile(
     NAME => 'FU',
     VERSION_FROM => 'FU.pm',
