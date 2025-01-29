@@ -50,12 +50,25 @@ my @tests = (
     1844674407370955161 / 10, '1.84467440737096e+17',
 );
 
-plan tests => @tests + 6;
+my @errors = (
+    \1, qr/unable to format reference/,
+    *STDOUT, qr/unable to format unknown value/,
+    'NaN'+0, qr/unable to format floating point NaN or Inf as JSON/,
+    'Inf'+0, qr/unable to format floating point NaN or Inf as JSON/,
+    do { no warnings 'portable'; "\x{ffffffff}" }, qr/invalid codepoint encountered in string/,
+);
+
+plan tests => @tests + @errors/2 + 6;
 
 for my($in, $exp) (@tests) {
     my $out = json_format $in;
     is $out, $exp;
     ok utf8::is_utf8($out);
+}
+
+for my ($in, $exp) (@errors) {
+    eval { json_format $in };
+    like $@, $exp;
 }
 
 
