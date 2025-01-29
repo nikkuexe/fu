@@ -58,12 +58,17 @@ my @errors = (
     do { no warnings 'portable'; "\x{ffffffff}" }, qr/invalid codepoint encountered in string/,
 );
 
-plan tests => @tests + @errors/2 + 6;
+plan tests => @tests*2 + @errors/2 + 6;
 
 for my($in, $exp) (@tests) {
     my $out = json_format $in;
     is $out, $exp;
     ok utf8::is_utf8($out);
+
+    $out = json_format $in, utf8 => 1;
+    utf8::encode(my $uexp = $exp);
+    is $out, $uexp;
+    ok !utf8::is_utf8($out);
 }
 
 for my ($in, $exp) (@errors) {

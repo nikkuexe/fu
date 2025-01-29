@@ -43,8 +43,7 @@ The following module versions were used:
 
 These benchmarks run on large-ish arrays with repeated values. JSON encoding is
 sufficiently fast that Perl function calling overhead tends to dominate for
-smaller inputs, but I don't find that overhead very interesting. Other modules
-will likely do better in benchmarks on small inputs.
+smaller inputs, but I don't find that overhead very interesting.
 
 Also worth noting that JSON::SIMD formatting code is forked from JSON::XS, the
 SIMD parts are only used for parsing.

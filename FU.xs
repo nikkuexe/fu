@@ -10,10 +10,6 @@ MODULE = FU   PACKAGE = FU::XS
 
 PROTOTYPES: DISABLE
 
-void json_format(SV *val)
+void json_format(SV *val, ...)
   CODE:
-    fustr buf;
-    fustr_init(&buf, 128);
-    fujson_fmt(aTHX_ &buf, val);
-    ST(0) = fustr_done(&buf);
-    SvUTF8_on(ST(0));
+    ST(0) = fujson_fmt_xs(aTHX_ ax, items, val);
