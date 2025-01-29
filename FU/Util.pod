@@ -49,6 +49,11 @@ The following C<%options> are supported:
 
 =over
 
+=item canonical
+
+When set to a true value, write hash keys in deterministic (sorted) order. This
+option currently has no effect on tied hashes.
+
 =item utf8
 
 When set to a true value, returns a UTF-8 encoded byte string instead of a Perl

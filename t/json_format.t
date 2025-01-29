@@ -44,7 +44,7 @@ my @tests = (
 
     {}, '{}',
     {'a',1}, '{"a":1}',
-    do { tie my %h, 'Tie::StdHash'; %h = ('a',1); \%h }, '{"a":1}',
+    do { tie my %h, 'Tie::StdHash'; %h = ('b',1); \%h }, '{"b":1}',
     do { tie my %h, 'MyOrderedHash', one => 1, two => undef, three => []; \%h }, '{"one":1,"two":null,"three":[]}',
 
     do { my $o = [true]; bless \$o, 'MyToJSON' }, '[1,"MyToJSON",[true]]',
@@ -68,7 +68,7 @@ my @errors = (
     do { my $o = {}; bless $o, 'MyToJSONSelf' }, qr/MyToJSONSelf::TO_JSON method returned same object as was passed instead of a new one/,
 );
 
-plan tests => @tests*2 + @errors/2 + 8;
+plan tests => @tests*2 + @errors/2 + 9;
 
 for my($in, $exp) (@tests) {
     my $out = json_format $in;
@@ -85,6 +85,10 @@ for my ($in, $exp) (@errors) {
     eval { json_format $in };
     like $@, $exp;
 }
+
+
+is json_format({qw/a 1 b 2 c 3 d 4 d1 5 d11 6/, do { use utf8; qw/ü 7 月 8 💩 9/ }}, canonical => 1),
+   do { use utf8; '{"a":"1","b":"2","c":"3","d":"4","d1":"5","d11":"6","ü":"7","月":"8","💩":"9"}' };
 
 
 eval { json_format [[]], max_depth => 2 };
