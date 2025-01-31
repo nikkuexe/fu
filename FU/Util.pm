@@ -4,8 +4,6 @@ use v5.36;
 use FU::XS;
 use Exporter 'import';
 
-our @EXPORT_OK = qw/json_format/;
-
-*json_format = *FU::XS::json_format;
+our @EXPORT_OK = qw/json_format json_parse/;
 
 1;
