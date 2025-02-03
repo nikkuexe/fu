@@ -8,6 +8,7 @@
 #include "c/common.c"
 #include "c/jsonfmt.c"
 #include "c/jsonparse.c"
+#include "c/libpq.h"
 #include "c/pgconn.c"
 
 
@@ -65,6 +66,10 @@ int server_version(fupg_conn *c)
     RETVAL = PQserverVersion(c->conn);
   OUTPUT:
     RETVAL
+
+void exec(fupg_conn *c, SV *sv)
+  CODE:
+    ST(0) = fupg_exec(c, SvPVutf8_nolen(sv));
 
 void DESTROY(fupg_conn *c)
   CODE:
