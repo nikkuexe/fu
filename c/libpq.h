@@ -47,9 +47,13 @@ typedef enum { PQSHOW_CONTEXT_NEVER, PQSHOW_CONTEXT_ERRORS, PQSHOW_CONTEXT_ALWAY
     X(PQfname, char *, const PGresult *, int) \
     X(PQfreemem, void, void *) \
     X(PQftype, Oid, const PGresult *, int) \
+    X(PQgetisnull, int, const PGresult *, int, int) \
+    X(PQgetlength, int, const PGresult *, int, int) \
+    X(PQgetvalue, char *, const PGresult *, int, int) \
     X(PQlibVersion, int, void) \
     X(PQnfields, int, const PGresult *) \
     X(PQnparams, int, const PGresult *) \
+    X(PQntuples, int, const PGresult *) \
     X(PQparamtype, Oid, const PGresult *, int) \
     X(PQprepare, PGresult *, PGconn *, const char *, const char *, int, const Oid *) \
     X(PQresStatus, char *, ExecStatusType) \

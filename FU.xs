@@ -107,6 +107,22 @@ void exec(fupg_st *st)
   CODE:
     ST(0) = fupg_st_exec(aTHX_ st);
 
+void val(fupg_st *st)
+  CODE:
+    ST(0) = fupg_st_val(aTHX_ st);
+
+void rowl(fupg_st *st)
+  CODE:
+    XSRETURN(fupg_st_rowl(aTHX_ st, ax));
+
+void rowa(fupg_st *st)
+  CODE:
+    ST(0) = fupg_st_rowa(aTHX_ st);
+
+void rowh(fupg_st *st)
+  CODE:
+    ST(0) = fupg_st_rowh(aTHX_ st);
+
 void DESTROY(fupg_st *st)
   CODE:
     fupg_st_destroy(st);
