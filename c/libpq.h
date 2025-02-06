@@ -41,6 +41,7 @@ typedef enum { PQSHOW_CONTEXT_NEVER, PQSHOW_CONTEXT_ERRORS, PQSHOW_CONTEXT_ALWAY
     X(PQdescribePrepared, PGresult *, PGconn *, const char *) \
     X(PQerrorMessage, char *, const PGconn *) \
     X(PQexec, PGresult *, PGconn *, const char *) \
+    X(PQexecPrepared, PGresult *, PGconn *, const char *, int, const char * const *, const int *, const int *, int) \
     X(PQfinish, void, PGconn *) \
     X(PQfmod, int, const PGresult *, int) \
     X(PQfname, char *, const PGresult *, int) \

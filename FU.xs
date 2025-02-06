@@ -103,6 +103,10 @@ void columns(fupg_st *st)
   CODE:
     ST(0) = fupg_st_columns(aTHX_ st);
 
+void exec(fupg_st *st)
+  CODE:
+    ST(0) = fupg_st_exec(aTHX_ st);
+
 void DESTROY(fupg_st *st)
   CODE:
     fupg_st_destroy(st);

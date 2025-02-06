@@ -40,9 +40,16 @@ okerr ERROR => prepare => qr/syntax error/;
     is_deeply $st->params, [];
     is_deeply $st->columns, [{ name => '?column?', oid => 23 }];
     is $conn->exec('SELECT 1 FROM pg_prepared_statements'), 1;
+    is $st->exec, 1;
 }
 
 is $conn->exec('SELECT 1 FROM pg_prepared_statements'), 0;
+
+ok !eval { $conn->q('SELECT 1', 1)->exec; 1 };
+okerr ERROR => exec => qr/bind message supplies 1 parameters, but prepared statement/;
+
+ok !eval { $conn->q('SELECT $1')->exec; 1 };
+okerr ERROR => exec => qr/bind message supplies 0 parameters, but prepared statement/;
 
 {
     my $st = $conn->q("SELECT \$1::int AS a, \$2::char(5) AS \"\x{1F603}\"");
