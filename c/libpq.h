@@ -13,6 +13,8 @@ typedef enum {
 } ExecStatusType;
 typedef enum { PQERRORS_TERSE, PQERRORS_DEFAULT, PQERRORS_VERBOSE, PQERRORS_SQLSTATE } PGVerbosity;
 typedef enum { PQSHOW_CONTEXT_NEVER, PQSHOW_CONTEXT_ERRORS, PQSHOW_CONTEXT_ALWAYS } PGContextVisibility;
+typedef enum { CONNECTION_OK, CONNECTION_BAD } ConnStatusType; /* There's more, but they're irrelevant to us */
+typedef enum { PQTRANS_IDLE, PQTRANS_ACTIVE, PQTRANS_INTRANS, PQTRANS_INERROR, PQTRANS_UNKNOWN } PGTransactionStatusType;
 
 #define PG_DIAG_SEVERITY        'S'
 #define PG_DIAG_SEVERITY_NONLOCALIZED 'V'
@@ -62,8 +64,9 @@ typedef enum { PQSHOW_CONTEXT_NEVER, PQSHOW_CONTEXT_ERRORS, PQSHOW_CONTEXT_ALWAY
     X(PQresultStatus, ExecStatusType, const PGresult *) \
     X(PQresultVerboseErrorMessage, char *, const PGresult *, PGVerbosity, PGContextVisibility) \
     X(PQserverVersion, int, const PGconn *) \
-    X(PQstatus, int, const PGconn *) \
+    X(PQstatus, ConnStatusType, const PGconn *) \
     X(PQtrace, void, PGconn *, FILE *) \
+    X(PQtransactionStatus, PGTransactionStatusType, const PGconn *) \
     X(PQuntrace, void, PGconn *)
 
 #define X(n, r, ...) static r (*n)(__VA_ARGS__);
