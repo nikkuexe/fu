@@ -94,6 +94,11 @@ static const char *fupg_status(fupg_conn *c) {
     }
 }
 
+static void fupg_disconnect(fupg_conn *c) {
+    PQfinish(c->conn);
+    c->conn = NULL;
+}
+
 static void fupg_destroy(fupg_conn *c) {
     PQfinish(c->conn);
     safefree(c);
@@ -160,8 +165,8 @@ typedef struct {
     SV **bind;
     int bindn;
     /* Set during prepare */
-    char name[32];
     int prepared;
+    char name[32];
     PGresult *describe;
     /* Set during execute */
     int paramn;

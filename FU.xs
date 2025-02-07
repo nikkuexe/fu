@@ -117,6 +117,10 @@ void q(fupg_conn *c, SV *sv, ...)
     FUPG_CONN_COOKIE;
     ST(0) = fupg_q(aTHX_ c, SvPVutf8_nolen(sv), ax, items);
 
+void disconnect(fupg_conn *c)
+  CODE:
+    fupg_disconnect(c);
+
 void DESTROY(fupg_conn *c)
   CODE:
     fupg_destroy(c);
