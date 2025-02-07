@@ -15,7 +15,7 @@ package FU::PG::conn {
 };
 
 package FU::PG::txn {
-    use Carp 'croak';
+    use Carp 'confess';
 
     my $COUNTER = 0;
 
@@ -27,19 +27,19 @@ package FU::PG::txn {
     # 2: $parent, undef if this is a top-level transaction.
 
     sub commit($t) {
-        croak "Unable to commit transaction that has already finished" if !$t->[1];
+        confess "Unable to commit transaction that has already finished" if !$t->[1];
         $t->exec($t->[2] ? "RELEASE SAVEPOINT fupg_$t->[1]" : 'COMMIT');
         $t->[1] = undef;
     }
 
     sub rollback($t) {
-        croak "Unable to rollback transaction that has already finished" if !$t->[1];
+        confess "Unable to rollback transaction that has already finished" if !$t->[1];
         $t->exec($t->[2] ? "ROLLBACK TO SAVEPOINT fupg_$t->[1]" : 'ROLLBACK');
         $t->[1] = undef;
     }
 
     sub txn($t) {
-        croak "Unable to create sub-transaction when current transaction has already finished" if !$t->[1];
+        confess "Unable to create sub-transaction when current transaction has already finished" if !$t->[1];
         $COUNTER++;
         $t->exec("SAVEPOINT fupg_$COUNTER");
         $t->[0]->_set_cookie($COUNTER);
@@ -80,7 +80,7 @@ FU::PG - Another PostgreSQL client module
 
   $conn->q('INSERT INTO books (title) VALUES ($1)', 'Revelation Space')->exec;
 
-  for my ($id, $title) ($conn->q('SELECT * FROM books')->flat) {
+  for my ($id, $title) ($conn->q('SELECT * FROM books')->flat->@*) {
     print "$id:  $title\n";
   }
 
@@ -364,8 +364,6 @@ handling, that is still available:
 
 Just don't try to use transaction objects and manual transaction commands at
 the same time, that won't end well.
-
-=back
 
 
 =head2 Errors

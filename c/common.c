@@ -26,7 +26,7 @@ static SV *fu_croak_hv(HV *hv, const char *klass, const char *message, ...) {
     ENTER;
     SAVETMPS;
     PUSHMARK(SP);
-    XPUSHs(sv_2mortal(sv));
+    mXPUSHs(sv);
     PUTBACK;
     call_pv("Carp::longmess", G_SCALAR);
     hv_stores(hv, "full_message", SvREFCNT_inc(POPs));
@@ -34,6 +34,27 @@ static SV *fu_croak_hv(HV *hv, const char *klass, const char *message, ...) {
     LEAVE;
 
     return sv_bless(sv_2mortal(newRV_noinc((SV *)hv)), gv_stashpv(klass, GV_ADD));
+}
+
+__attribute__((noreturn, format (printf, 1, 2)))
+static void fu_confess(const char *message, ...) {
+    va_list args;
+    SV *sv;
+    dTHX;
+    dSP;
+
+    va_start(args, message);
+    sv = vnewSVpvf(message, &args);
+    va_end(args);
+
+    ENTER;
+    SAVETMPS;
+    PUSHMARK(SP);
+    mXPUSHs(sv);
+    PUTBACK;
+    call_pv("Carp::confess", G_DISCARD);
+    /* Won't happen, but a safe fallback */
+    croak("%s", SvPV_nolen(sv));
 }
 
 
