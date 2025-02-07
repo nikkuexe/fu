@@ -3,7 +3,9 @@
 typedef void (*fupg_send_fn)(pTHX_ SV *, fustr *, void *);
 
 /* Receive function, takes a binary string and should return a Perl value.
- * libpq guarantees that the given buffer is aligned to MAXIMUM_ALIGNOF. */
+ * libpq guarantees that the given buffer is aligned to MAXIMUM_ALIGNOF.
+ * For fixed-length types, the recv function is only called after verifying
+ * that the input buffer has the correct length. */
 typedef SV *(*fupg_recv_fn)(pTHX_ const char *, int, void *);
 
 typedef struct {
