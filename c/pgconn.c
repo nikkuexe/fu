@@ -10,6 +10,8 @@ typedef struct {
     UV cookie_counter;
     UV cookie; /* currently active transaction object; 0 = none active */
     int stflags;
+    int ntypes;
+    fupg_type *types;
     fustr buf; /* Scratch space for query params */
 } fupg_conn;
 
@@ -154,6 +156,8 @@ static SV *fupg_connect(pTHX_ const char *str) {
     c->conn = conn;
     c->prep_counter = c->cookie_counter = c->cookie = 0;
     c->stflags = 0;
+    c->ntypes = 0;
+    c->types = NULL;
     fustr_init(&c->buf, NULL, SIZE_MAX);
     return fu_selfobj(c, "FU::PG::conn");
 }
@@ -176,6 +180,8 @@ static void fupg_conn_disconnect(fupg_conn *c) {
 
 static void fupg_conn_destroy(fupg_conn *c) {
     PQfinish(c->conn);
+    if (c->buf.sv) SvREFCNT_dec(c->buf.sv);
+    safefree(c->types);
     safefree(c);
 }
 
@@ -252,6 +258,54 @@ static void fupg_txn_destroy(pTHX_ fupg_txn *t) {
     safefree(t);
 }
 
+/* XXX: It feels a bit wasteful to load *all* types; even on an empty database
+ * that's ~55k of data, but it's easier and (potentially) faster than fetching
+ * each type seperately as we encounter them.
+ */
+static void fupg_refresh_types(pTHX_ fupg_conn *c) {
+    safefree(c->types);
+    c->types = 0;
+    c->ntypes = 0;
+
+    const char *sql = "SELECT oid, typname, typtype FROM pg_type ORDER BY oid";
+    PGresult *r = PQexecParams(c->conn, sql, 0, NULL, NULL, NULL, NULL, 1);
+    if (!r) fupg_conn_croak(c, "exec");
+    if (PQresultStatus(r) != PGRES_TUPLES_OK) fupg_result_croak(r, "exec", sql);
+
+    c->ntypes = PQntuples(r);
+    c->types = calloc(c->ntypes, sizeof(*c->types));
+    int i;
+    for (i=0; i<c->ntypes; i++) {
+        fupg_type *t = c->types + i;
+        t->oid = __builtin_bswap32(*((Oid *)PQgetvalue(r, i, 0)));
+        snprintf(t->name, sizeof(t->name), "%s", PQgetvalue(r, i, 1));
+        char typ = *PQgetvalue(r, i, 2);
+
+        /* enum, can use text send/recv */
+        if (typ == 'e') {
+            t->send = fupg_send_text;
+            t->recv = fupg_recv_text;
+            continue;
+        }
+        /* TODO: Array types, records, custom overrides, by-name lookup for dynamic-oid types */
+        const fupg_type *builtin = fupg_builtin_byoid(t->oid);
+        if (builtin) {
+            t->send = builtin->send;
+            t->recv = builtin->recv;
+        }
+    }
+    PQclear(r);
+}
+
+static const fupg_type *fupg_lookup_type(pTHX_ fupg_conn *c, int *refresh_done, Oid oid) {
+    const fupg_type *t = NULL;
+    if (c->types && (t = fupg_type_byoid(c->types, c->ntypes, oid))) return t;
+    if ((t = fupg_builtin_byoid(oid))) return t;
+    if (*refresh_done) return NULL;
+    *refresh_done = 1;
+    fupg_refresh_types(c);
+    return fupg_type_byoid(c->types, c->ntypes, oid);
+}
 
 
 
@@ -358,7 +412,7 @@ static void fupg_st_check_dupcols(pTHX_ PGresult *r) {
     SvREFCNT_dec((SV *)hv);
 }
 
-static void fupg_params_setup(pTHX_ fupg_st *st) {
+static void fupg_params_setup(pTHX_ fupg_st *st, int *refresh_done) {
     int i;
     st->param_values = safecalloc(st->nbind, sizeof(*st->param_values));
     if (st->stflags & FUPG_TEXT_PARAMS) {
@@ -379,9 +433,9 @@ static void fupg_params_setup(pTHX_ fupg_st *st) {
         }
         fupg_send send;
         send.oid = PQparamtype(st->describe, i);
-        const fupg_core_type *t = fupg_core_type_byoid(send.oid);
-        if (!t)
-            fu_confess("Unable to use type oid %u as bind parameter", send.oid);
+        const fupg_type *t = fupg_lookup_type(aTHX_ st->conn, refresh_done, send.oid);
+        if (!t) fu_confess("No type found with oid %u", send.oid);
+        if (!t->send) fu_confess("Unable to use type '%s' (oid %u) as bind parameter", t->name, t->oid);
         send.name = t->name;
         send.fn = t->send;
         off = fustr_len(buf);
@@ -401,7 +455,7 @@ static void fupg_params_setup(pTHX_ fupg_st *st) {
     }
 }
 
-static void fupg_results_setup(pTHX_ fupg_st *st) {
+static void fupg_results_setup(pTHX_ fupg_st *st, int *refresh_done) {
     int i;
     st->recv = safecalloc(st->nfields, sizeof(*st->recv));
     if (st->stflags & FUPG_TEXT_RESULTS) {
@@ -413,8 +467,9 @@ static void fupg_results_setup(pTHX_ fupg_st *st) {
     for (i=0; i<st->nfields; i++) {
         fupg_recv *r = st->recv + i;
         r->oid = PQftype(st->result, i);
-        const fupg_core_type *t = fupg_core_type_byoid(r->oid);
-        if (!t) fu_confess("Unable to receive query results of type oid %u", r->oid);
+        const fupg_type *t = fupg_lookup_type(aTHX_ st->conn, refresh_done, r->oid);
+        if (!t) fu_confess("No type found with oid %u", r->oid);
+        if (!t->recv) fu_confess("Unable to receive data of type '%s' (oid %u)", t->name, t->oid);
         r->name = t->name;
         r->fn = t->recv;
     }
@@ -430,7 +485,8 @@ static void fupg_st_execute(pTHX_ fupg_st *st) {
     fupg_st_prepare(aTHX_ st);
     if (PQnparams(st->describe) != st->nbind)
         fu_confess("Statement expects %d bind parameters but %d were given", PQnparams(st->describe), st->nbind);
-    fupg_params_setup(aTHX_ st);
+    int refresh_done = 0;
+    fupg_params_setup(aTHX_ st, &refresh_done);
 
     /* I'm not super fond of this approach. Storing the full query results in a
      * PGresult involves unnecessary parsing, memory allocation and copying.
@@ -458,7 +514,7 @@ static void fupg_st_execute(pTHX_ fupg_st *st) {
     st->result = r;
 
     st->nfields = PQnfields(r);
-    fupg_results_setup(aTHX_ st);
+    fupg_results_setup(aTHX_ st, &refresh_done);
 }
 
 static SV *fupg_st_getval(pTHX_ fupg_st *st, int row, int col) {
@@ -547,4 +603,3 @@ static void fupg_st_destroy(fupg_st *st) {
 
 /* TODO: $st->alla, allh, flat, kvv, kva, kvh */
 /* TODO: Prepared statement caching */
-/* TODO: Custom type handling */
