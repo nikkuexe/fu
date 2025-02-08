@@ -13,9 +13,9 @@ $conn->_debug_trace(0);
 # TODO: Test behavior of magic bind params
 
 sub v($type, $p_in, @args) {
-    my $p_out = @args > 0 && ref $args[0] ne 'SCALAR' ? $args[0] : $p_in;
-    my $s_in  = @args > 1 && ref $args[1] ne 'SCALAR' ? $args[1] : $p_in;
-    my $s_out = @args > 2 && ref $args[2] ne 'SCALAR' ? $args[2] : $s_in;
+    my $p_out = @args > 0 && defined $args[0] ? $args[0] : $p_in;
+    my $s_in  = @args > 1 && defined $args[1] ? $args[1] : $p_in;
+    my $s_out = @args > 2 && defined $args[2] ? $args[2] : $s_in;
 
     {
         my $res = $conn->q("SELECT \$1::$type", $s_in)->text_params->val;
@@ -36,8 +36,8 @@ sub f($type, $p_in) {
     ok !eval { $conn->q("SELECT \$1::$type", $p_in)->val; 1 }, "$type $p_in fail";
 }
 
-v bool => true,  1, 'true', 't';
-v bool => false, '', 'false', 'f';
+v bool => true,  undef, 1, 't';
+v bool => false, undef, 0, 'f';
 
 v int2 => $_ for (1, -1, -32768, 32767, '12345', -12345, 123.0);
 f int2 => $_ for (-32769, 32768, [], '', 'a', 1.5);
@@ -45,5 +45,36 @@ v int4 => $_ for (1, -1, -2147483648, 2147483647, 1234567890, -1234567890);
 f int4 => $_ for (-2147483649, 2147483648, []);
 v int8 => $_ for (1, -1, -9223372036854775808, 9223372036854775807, 1234567890123456789, -1234567890123456789, 1e10);
 f int8 => $_ for ('aaa', '-9223372036854775809', '9223372036854775808', 1e20);
+
+for my $t (qw/regproc oid xid cid regprocedure regoper regoperator regtype regconfig regdictionary regnamespace regrole regcollation/) {
+    # These numbers must not refer to an existing thing in the database, otherwise the text format differs
+    v $t, $_ for (1, 12345678, 4294967295);
+    f $t, $_ for (-1, 4294967296);
+}
+v regtype => 17, undef, 'bytea'; # like this
+
+v bytea => '', undef, '\x';
+v bytea => 'hello', undef, '\x68656c6c6f';
+v bytea => "\xaf\x90", undef, '\xaf90';
+f bytea => "\x{1234}";
+
+v '"char"' => $_ for (1, '1', 'a', 'A', '-');
+v '"char"' => "\x84", undef, '\204';
+f '"char"' => $_ for ('', 'ab', "\x{1234}");
+
+for my $t (qw/name text bpchar varchar/) {
+    v $t, $_ for ('', "\x{1234}", "hello, world");
+}
+f name => 'a'x64;
+# These truncate rather than throw an error on conversion?
+v 'char(3)' => 'abcd', 'abc', 'abcd', 'abc';
+v 'varchar(3)' => 'abcd', 'abc', 'abcd', 'abc';
+
+# TODO: xml; requires postgres to be built with support for it
+
+v float4 => $_ for (0, 1234, 1.5);
+f float4 => $_ for ('', 'a', '123g', []);
+v float8 => $_ for (0, 1234, 1.5);
+f float8 => $_ for ('', 'a', '123g', []);
 
 done_testing;

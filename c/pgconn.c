@@ -547,5 +547,4 @@ static void fupg_st_destroy(fupg_st *st) {
 
 /* TODO: $st->alla, allh, flat, kvv, kva, kvh */
 /* TODO: Prepared statement caching */
-/* TODO: Binary format bind parameters */
 /* TODO: Custom type handling */
