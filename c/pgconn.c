@@ -406,7 +406,7 @@ static void fupg_results_setup(pTHX_ fupg_st *st) {
     st->recv = safecalloc(st->nfields, sizeof(*st->recv));
     if (st->stflags & FUPG_TEXT_RESULTS) {
         for (i=0; i<st->nfields; i++)
-            st->recv[i].fn = fupg_recv_textfmt;
+            st->recv[i].fn = fupg_recv_text;
         return;
     }
 
