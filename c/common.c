@@ -81,9 +81,10 @@ static void fustr_init_(pTHX_ fustr *s, SV *mortal, size_t maxlen) {
 }
 
 #define fustr_start(s) (((s)->sv ? SvPVX((s)->sv) : (s)->sbuf))
+#define fustr_len(s) ((s)->cur - fustr_start(s))
 
 static void fustr_grow(pTHX_ fustr *s, size_t add) {
-    size_t off = s->cur - (s->sv ? SvPVX(s->sv) : s->sbuf);
+    size_t off = fustr_len(s);
     size_t newlen = sizeof s->sbuf;
     char *buf;
     add += off;
