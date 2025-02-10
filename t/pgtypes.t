@@ -57,6 +57,8 @@ for my $t (qw/regproc oid xid cid regprocedure regoper regoperator regtype regco
 }
 v regtype => 17, undef, 'bytea'; # like this
 
+v xid8 => 18446744073709551615;
+
 v bytea => '', undef, '\x';
 v bytea => 'hello', undef, '\x68656c6c6f';
 v bytea => "\xaf\x90", undef, '\xaf90';
@@ -98,6 +100,12 @@ v inet => $_ for ('0.0.0.0', '0.0.0.0/12', '127.0.0.1', '192.168.0.0/16', '2001:
 v cidr => '0.0.0.0', '0.0.0.0/32', undef, '0.0.0.0/32';
 v cidr => '::', '::/128', undef, '::/128';
 f inet => $_ for ('', [], '0.0.0.0/a', '0.0.0.0/1a', '[::]', '0.0.0.0/33', '::/129', '/1', ':/1');
+
+v uuid => 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+v uuid => '{A0EEBC99-9C0B4EF8BB6D6BB9BD38-0A11}', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', '{A0EEBC99-9C0B-4EF8-BB6D-6BB9BD380A11}', 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+f uuid => 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a111';
+f uuid => 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a1';
+f uuid => 'a0egbc99-9c0b-4ef8-bb6d-6bb9bd380a11';
 
 v 'int[]', [], undef, '{}';
 v 'int[]', [1], undef, '{1}';
