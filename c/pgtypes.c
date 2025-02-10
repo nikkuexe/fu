@@ -5,9 +5,7 @@ typedef struct fupg_recv fupg_recv;
  * format into the given fustr. */
 typedef void (*fupg_send_fn)(pTHX_ const fupg_send *, SV *, fustr *);
 
-/* Receive function, takes a binary string and should return a Perl value.
- * libpq guarantees that the given buffer is aligned to MAXIMUM_ALIGNOF.
- */
+/* Receive function, takes a binary string and should return a Perl value. */
 typedef SV *(*fupg_recv_fn)(pTHX_ const fupg_recv *, const char *, int);
 
 struct fupg_send {
@@ -75,46 +73,42 @@ SENDFN(bool) {
 
 RECVFN(int2) {
     RLEN(2);
-    return newSViv((I16)__builtin_bswap16(*((U16 *)buf)));
+    return newSViv(fu_frombeI(16, buf));
 }
 
 SENDFN(int2) {
     SIV(-32768, 32767);
-    U16 v = __builtin_bswap16((U16)iv);
-    fustr_write(out, (const char *)&v, 2);
+    fustr_writebeI(16, out, iv);
 }
 
 RECVFN(int4) {
     RLEN(4);
-    return newSViv((I32)__builtin_bswap32(*((U32 *)buf)));
+    return newSViv(fu_frombeI(32, buf));
 }
 
 SENDFN(int4) {
     SIV(-2147483648, 2147483647);
-    U32 v = __builtin_bswap32((U32)iv);
-    fustr_write(out, (const char *)&v, 4);
+    fustr_writebeI(32, out, iv);
 }
 
 RECVFN(int8) {
     RLEN(8);
-    return newSViv((I64)__builtin_bswap64(*((U64 *)buf)));
+    return newSViv(fu_frombeI(64, buf));
 }
 
 SENDFN(int8) {
     SIV(IV_MIN, IV_MAX);
-    U64 v = __builtin_bswap64((U64)SvIV(val));
-    fustr_write(out, (const char *)&v, 8);
+    fustr_writebeI(64, out, iv);
 }
 
 RECVFN(uint4) {
     RLEN(4);
-    return newSViv(__builtin_bswap32(*((U32 *)buf)));
+    return newSViv(fu_frombeU(32, buf));
 }
 
 SENDFN(uint4) {
     SIV(0, UINT32_MAX);
-    U32 v = __builtin_bswap32((U32)iv);
-    fustr_write(out, (const char *)&v, 4);
+    fustr_writebeU(32, out, iv);
 }
 
 RECVFN(bytea) {
@@ -154,36 +148,22 @@ SENDFN(text) {
 
 RECVFN(float4) {
     RLEN(4);
-    U32 uv = __builtin_bswap32(*((U32 *)buf));
-    float r;
-    memcpy(&r, &uv, 4);
-    return newSVnv(r);
+    return newSVnv(fu_frombeT(float, 32, buf));
 }
 
 SENDFN(float4) {
     if (!looks_like_number(val)) fu_confess("Type '%s' (oid %u) expects a number", ctx->name, ctx->oid);
-    float r = SvNV(val);
-    U32 uv;
-    memcpy(&uv, &r, 4);
-    uv = __builtin_bswap32(uv);
-    fustr_write(out, (const char *)&uv, 4);
+    fustr_writebeT(float, 32, out, SvNV(val));
 }
 
 RECVFN(float8) {
     RLEN(8);
-    U64 uv = __builtin_bswap64(*((U64 *)buf));
-    double r;
-    memcpy(&r, &uv, 8);
-    return newSVnv(r);
+    return newSVnv(fu_frombeT(double, 64, buf));
 }
 
 SENDFN(float8) {
     if (!looks_like_number(val)) fu_confess("Type '%s' (oid %u) expects a number", ctx->name, ctx->oid);
-    double r = SvNV(val);
-    U64 uv;
-    memcpy(&uv, &r, 8);
-    uv = __builtin_bswap64(uv);
-    fustr_write(out, (const char *)&uv, 8);
+    fustr_writebeT(double, 64, out, SvNV(val));
 }
 
 RECVFN(json) {
@@ -226,42 +206,36 @@ SENDFN(jsonpath) {
 
 #define ARRAY_MAXDIM 100
 
-static SV *fupg_recv_array_elem(pTHX_ const fupg_recv *elem, U32 *header, U32 dim, U32 ndim, const char **buf, int *buflen) {
-    SV *r;
+static SV *fupg_recv_array_elem(pTHX_ const fupg_recv *elem, const char *header, U32 dim, U32 ndim, const char **buf, const char *end) {
+    SV *r = &PL_sv_undef;
     if (dim == ndim) {
-        if (*buflen < 4) fu_confess("Invalid array format");
-        U32 len;
-        memcpy(&len, *buf, 4); /* Buffer is not necessarily aligned at this point */
-        len = __builtin_bswap32(len);
+        if (end - *buf < 4) fu_confess("Invalid array format");
+        I32 len = fu_frombeI(32, *buf);
         *buf += 4;
-        *buflen -= 4;
 
-        r = &PL_sv_undef;
-        if (len != (U32)-1) {
-            if ((U32)*buflen < len) fu_confess("Invalid array format");
+        if (end - *buf < len) fu_confess("Invalid array format");
+        if (len >= 0) {
             r = elem->fn(aTHX_ elem, *buf, len);
             *buf += len;
-            *buflen -= len;
         }
 
     } else {
-        U32 n = __builtin_bswap32(header[dim*2]);
+        U32 n = fu_frombeU(32, header + dim*8);
         AV *av = newAV_alloc_x(n);
-        r = sv_2mortal(newRV_noinc((SV *)av));
+        r = sv_2mortal(newRV_noinc((SV *)av)); /* need to mortalize, we may croak */
         U32 i;
         for (i=0; i<n; i++)
-            av_push_simple(av, fupg_recv_array_elem(aTHX_ elem, header, dim+1, ndim, buf, buflen));
-        SvREFCNT_inc(r); /* We're done here, make sure it survives the mortal stack cleanup */
+            av_push_simple(av, fupg_recv_array_elem(aTHX_ elem, header, dim+1, ndim, buf, end));
+        SvREFCNT_inc(r); /* We're safe now, make sure it survives the mortal stack cleanup */
     }
     return r;
 }
 
 RECVFN(array) {
     if (len < 12) fu_confess("Invalid array format for type '%s' (oid %u)", ctx->name, ctx->oid);
-    U32 *header = (U32 *)buf;
-    U32 ndim = __builtin_bswap32(header[0]);
-    // header[1] is hasnull, can safely ignore
-    Oid elemtype = __builtin_bswap32(header[2]);
+    U32 ndim = fu_frombeU(32, buf);
+    // buf+4 is hasnull, can safely ignore
+    Oid elemtype = fu_frombeU(32, buf+8);
     if (elemtype != ctx->arrayelem->oid)
         fu_confess("Array type '%s' (oid %u) expected elements of type %u but got %u", ctx->name, ctx->oid, ctx->arrayelem->oid, elemtype);
 
@@ -269,19 +243,9 @@ RECVFN(array) {
     if (ndim > ARRAY_MAXDIM) fu_confess("Array value of type '%s' (oid %u) has too many dimensions (%d)", ctx->name, ctx->oid, ndim);
     if ((U32)len < 12 + ndim*8) fu_confess("Invalid array format for type '%s' (oid %u)", ctx->name, ctx->oid);
 
-    buf += 12 + ndim * 8;
-    len -= 12 + ndim * 8;
-    header = header + 3;
-
-    /* Arrays need to be created as temporaries so that they are cleaned up
-     * when the elem recv function croaks. Their refcnt is increased on
-     * successful return. */
-    ENTER;
-    SAVETMPS;
-    SV *r = fupg_recv_array_elem(aTHX_ ctx->arrayelem, header, 0, ndim, &buf, &len);
-    FREETMPS;
-    LEAVE;
-    return r;
+    const char *header = buf + 12;
+    const char *data = header + ndim * 8;
+    return fupg_recv_array_elem(aTHX_ ctx->arrayelem, header, 0, ndim, &data, buf+len);
 }
 
 void fupg_send_array_elem(aTHX_ const fupg_send *elem, const U32 *dims, U32 dim, U32 ndim, SV *v, fustr *out, int *hasnull) {
@@ -295,8 +259,7 @@ void fupg_send_array_elem(aTHX_ const fupg_send *elem, const U32 *dims, U32 dim,
         size_t lenoff = fustr_len(out);
         fustr_write(out, "\0\0\0\0", 4);
         elem->fn(elem, v, out);
-        U32 len = __builtin_bswap32(fustr_len(out) - lenoff - 4);
-        memcpy(fustr_start(out)+lenoff, &len, 4);
+        fu_tobeU(32, fustr_start(out) + lenoff, fustr_len(out) - lenoff - 4);
         return;
     }
 
@@ -342,16 +305,13 @@ SENDFN(array) {
     if (dims[0] == 0) ndim = 0;
 
     /* Write header */
-    U32 tmp = __builtin_bswap32(ndim);
-    fustr_write(out, (const char *)&tmp, 4);
+    fustr_writebeU(32, out, ndim);
     fustr_write(out, "\0\0\0\0", 4); /* Placeholder for isnull */
     size_t hasnull_off = fustr_len(out) - 1;
-    tmp = __builtin_bswap32(ctx->arrayelem->oid);
-    fustr_write(out, (const char *)&tmp, 4);
+    fustr_writebeU(32, out, ctx->arrayelem->oid);
     U32 i;
     for (i=0; i<ndim; i++) {
-        tmp = __builtin_bswap32(dims[i]);
-        fustr_write(out, (const char *)&tmp, 4);
+        fustr_writebeU(32, out, dims[i]);
         /* int2vector and oidvector expect 0-based indexing,
          * everything else defaults to 1-based indexing. */
         if (ctx->oid == 22 || ctx->oid == 30) fustr_write(out, "\0\0\0\0", 4);

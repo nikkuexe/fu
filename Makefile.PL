@@ -3,7 +3,6 @@ use Config;
 
 os_unsupported if $^O eq 'MSWin32'; # I don't know on which OS'es the code will work exactly, but this one I can easily rule out.
 os_unsupported if $Config{ivsize} < 8;
-os_unsupported if $Config{byteorder} != 12345678; # pgtypes.c assumes we're little-endian
 os_unsupported if $Config{usequadmath};
 
 WriteMakefile(
