@@ -1,4 +1,7 @@
 #include <stdio.h>
+#include <errno.h>
+#include <string.h>
+#include <arpa/inet.h>
 #include <dlfcn.h>
 
 #undef PERL_IMPLICIT_SYS
