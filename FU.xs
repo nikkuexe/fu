@@ -16,6 +16,7 @@
 #include "c/libpq.h"
 #include "c/pgtypes.c"
 #include "c/pgconn.c"
+#include "c/pgst.c"
 
 
 #define FUPG_CONN_COOKIE \
@@ -226,6 +227,36 @@ void rowh(fupg_st *st)
   CODE:
     FUPG_ST_COOKIE;
     ST(0) = fupg_st_rowh(aTHX_ st);
+
+void alla(fupg_st *st)
+  CODE:
+    FUPG_ST_COOKIE;
+    ST(0) = fupg_st_alla(aTHX_ st);
+
+void allh(fupg_st *st)
+  CODE:
+    FUPG_ST_COOKIE;
+    ST(0) = fupg_st_allh(aTHX_ st);
+
+void flat(fupg_st *st)
+  CODE:
+    FUPG_ST_COOKIE;
+    ST(0) = fupg_st_flat(aTHX_ st);
+
+void kvv(fupg_st *st)
+  CODE:
+    FUPG_ST_COOKIE;
+    ST(0) = fupg_st_kvv(aTHX_ st);
+
+void kva(fupg_st *st)
+  CODE:
+    FUPG_ST_COOKIE;
+    ST(0) = fupg_st_kva(aTHX_ st);
+
+void kvh(fupg_st *st)
+  CODE:
+    FUPG_ST_COOKIE;
+    ST(0) = fupg_st_kvh(aTHX_ st);
 
 void DESTROY(fupg_st *st)
   CODE:
