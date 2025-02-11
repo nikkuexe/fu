@@ -1,11 +1,11 @@
 use v5.36;
 use Test::More;
 
-plan skip_all => $@ if !eval { require FU::PG; } && $@ =~ /Unable to load libpq/;
+plan skip_all => $@ if !eval { require FU::Pg; } && $@ =~ /Unable to load libpq/;
 die $@ if $@;
 plan skip_all => 'Please set FU_TEST_DB to a PostgreSQL connection string to run these tests' if !$ENV{FU_TEST_DB};
 
-my $conn = FU::PG->connect($ENV{FU_TEST_DB});
+my $conn = FU::Pg->connect($ENV{FU_TEST_DB});
 
 ok !eval { $conn->q('SELECT $1::aclitem', '')->exec; 1 };
 like $@, qr/Unable to send or receive/;

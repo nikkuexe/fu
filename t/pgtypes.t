@@ -3,11 +3,11 @@ use Test::More;
 no warnings 'experimental::builtin';
 use builtin qw/true false is_bool created_as_number/;
 
-plan skip_all => $@ if !eval { require FU::PG; } && $@ =~ /Unable to load libpq/;
+plan skip_all => $@ if !eval { require FU::Pg; } && $@ =~ /Unable to load libpq/;
 die $@ if $@;
 plan skip_all => 'Please set FU_TEST_DB to a PostgreSQL connection string to run these tests' if !$ENV{FU_TEST_DB};
 
-my $conn = FU::PG->connect($ENV{FU_TEST_DB});
+my $conn = FU::Pg->connect($ENV{FU_TEST_DB});
 $conn->_debug_trace(0);
 
 # TODO: Test behavior of magic bind params
