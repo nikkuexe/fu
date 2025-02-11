@@ -10,6 +10,7 @@
 #include "perl.h"
 #include "XSUB.h"
 
+#include "c/khashl.h"
 #include "c/common.c"
 #include "c/jsonfmt.c"
 #include "c/jsonparse.c"
