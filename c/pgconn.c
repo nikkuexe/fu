@@ -5,6 +5,27 @@
 
 KHASHL_MAP_INIT(KH_LOCAL, fupg_records, fupg_records, Oid, fupg_record *, kh_hash_uint32, kh_eq_generic);
 
+typedef struct fupg_prep fupg_prep;
+struct fupg_prep {
+    khint_t hash; /* Cached kh_hash_str() of the query */
+    int ref; /* How many active $st objects are using this */
+    UV name;
+    fupg_prep *next, *prev; /* FIFO list for the LRU, only if ref=0 */
+    char *query;
+    PGresult *describe;
+};
+
+#define fupg_prep_hash(p) ((p)->hash)
+#define fupg_prep_eq(a, b) (strcmp((a)->query, (b)->query) == 0)
+KHASHL_SET_INIT(KH_LOCAL, fupg_prepared, fupg_prepared, fupg_prep *, fupg_prep_hash, fupg_prep_eq);
+
+static void fupg_prep_destroy(fupg_prep *p) {
+    PQclear(p->describe);
+    safefree(p->query);
+    safefree(p);
+}
+
+
 typedef struct {
     SV *self;
     PGconn *conn;
@@ -13,8 +34,12 @@ typedef struct {
     UV cookie; /* currently active transaction object; 0 = none active */
     int stflags;
     int ntypes;
+    unsigned int prep_max;
+    unsigned int prep_cur; /* Number of prepared statements not associated with an active $st object */
     fupg_type *types;
     fupg_records *records;
+    fupg_prepared *prep_map;
+    fupg_prep *prep_head, *prep_tail; /* Inserted into head, removed at tail */
     fustr buf; /* Scratch space for query params */
 } fupg_conn;
 
@@ -135,10 +160,14 @@ static SV *fupg_connect(pTHX_ const char *str) {
     fupg_conn *c = safemalloc(sizeof(fupg_conn));
     c->conn = conn;
     c->prep_counter = c->cookie_counter = c->cookie = 0;
-    c->stflags = 0;
+    c->stflags = FUPG_CACHE;
     c->ntypes = 0;
     c->types = NULL;
     c->records = fupg_records_init();
+    c->prep_cur = 0;
+    c->prep_max = 256;
+    c->prep_map = fupg_prepared_init();
+    c->prep_head = c->prep_tail = NULL;
     fustr_init(&c->buf, NULL, SIZE_MAX);
     return fu_selfobj(c, "FU::Pg::conn");
 }
@@ -157,6 +186,8 @@ static const char *fupg_conn_status(fupg_conn *c) {
 static void fupg_conn_disconnect(fupg_conn *c) {
     PQfinish(c->conn);
     c->conn = NULL;
+    /* We don't have an API to reconnect with the same $conn object, so no need
+     * to clean up the prepared statement cache at this point. */
 }
 
 static void fupg_conn_destroy(fupg_conn *c) {
@@ -166,6 +197,8 @@ static void fupg_conn_destroy(fupg_conn *c) {
     khint_t k;
     kh_foreach(c->records, k) safefree(kh_val(c->records, k));
     fupg_records_destroy(c->records);
+    kh_foreach(c->prep_map, k) fupg_prep_destroy(kh_key(c->prep_map, k));
+    fupg_prepared_destroy(c->prep_map);
     safefree(c);
 }
 
@@ -240,6 +273,76 @@ static void fupg_txn_destroy(pTHX_ fupg_txn *t) {
         SvREFCNT_dec(t->conn->self);
     }
     safefree(t);
+}
+
+
+
+
+/* Prepared statement caching */
+
+static void fupg_prepared_list_remove(fupg_conn *c, fupg_prep *p) {
+    if (p->next) p->next->prev = p->prev;
+    if (p->prev) p->prev->next = p->next;
+    if (c->prep_head == p) c->prep_head = p->next;
+    if (c->prep_tail == p) c->prep_tail = p->prev;
+    c->prep_cur--;
+}
+
+static void fupg_prepared_list_unshift(fupg_conn *c, fupg_prep *p) {
+    p->next = c->prep_head;
+    p->prev = NULL;
+    c->prep_head = p;
+    if (p->next) p->next->prev = p;
+    else c->prep_tail = p;
+    c->prep_cur++;
+}
+
+static void fupg_prepared_prune(fupg_conn *c) {
+    while (c->prep_cur > c->prep_max) {
+        fupg_prep *p = c->prep_tail;
+        fupg_prepared_list_remove(c, p);
+        assert(p->ref == 0);
+
+        khint_t k = fupg_prepared_get(c->prep_map, p);
+        assert(k != kh_end(c->prep_map));
+        fupg_prepared_del(c->prep_map, k);
+
+        char name[64];
+        snprintf(name, sizeof(name), "fupg%"UVuf, p->name);
+        PQclear(PQclosePrepared(c->conn, name));
+        fupg_prep_destroy(p);
+    }
+}
+
+/* Fetch and ref a prepared statement, returns a new object if nothing was cached */
+static fupg_prep *fupg_prepared_ref(fupg_conn *c, const char *query) {
+    fupg_prep prep;
+    prep.hash = kh_hash_str(query);
+    prep.query = (char *)query;
+    khint_t k = fupg_prepared_get(c->prep_map, &prep);
+    fupg_prep *p;
+
+    if (k == kh_end(c->prep_map)) {
+        p = safecalloc(1, sizeof(*p));
+        p->hash = prep.hash;
+        p->query = savepv(query);
+        p->ref = 1;
+        int i;
+        fupg_prepared_put(c->prep_map, p, &i);
+
+    } else {
+        p = kh_key(c->prep_map, k);
+        if (!p->ref++) fupg_prepared_list_remove(c, p);
+    }
+    return p;
+}
+
+static void fupg_prepared_unref(fupg_conn *c, fupg_prep *p) {
+    assert(p->ref > 0);
+    if (!--p->ref) {
+        fupg_prepared_list_unshift(c, p);
+        fupg_prepared_prune(c);
+    }
 }
 
 

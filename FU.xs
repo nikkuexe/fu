@@ -116,6 +116,12 @@ void cache(fupg_conn *x, ...)
   CODE:
     FUPG_STFLAGS;
 
+void cache_size(fupg_conn *c, unsigned int n)
+  CODE:
+    c->prep_max = n;
+    fupg_prepared_prune(c);
+    XSRETURN(1);
+
 void disconnect(fupg_conn *c)
   CODE:
     fupg_conn_disconnect(c);
