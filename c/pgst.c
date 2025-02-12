@@ -34,7 +34,7 @@ static SV *fupg_exec(pTHX_ fupg_conn *c, const char *sql) {
         case PGRES_TUPLES_OK: break;
         default: fupg_result_croak(r, "exec", sql);
     }
-    SV *ret = fupg_exec_result(r);
+    SV *ret = fupg_exec_result(aTHX_ r);
     PQclear(r);
     return ret;
 }
@@ -60,7 +60,7 @@ static SV *fupg_q(pTHX_ fupg_conn *c, int stflags, const char *query, I32 ax, I3
     return fu_selfobj(st, "FU::Pg::st");
 }
 
-static void fupg_st_destroy(fupg_st *st) {
+static void fupg_st_destroy(pTHX_ fupg_st *st) {
     int i;
 
     if (st->prep) {
@@ -89,7 +89,7 @@ static void fupg_st_prepare(pTHX_ fupg_st *st) {
     if (st->prepared) fu_confess("invalid attempt to re-prepare invalid statement");
 
     if (st->stflags & FUPG_CACHE)
-        st->prep = fupg_prepared_ref(st->conn, st->query);
+        st->prep = fupg_prepared_ref(aTHX_ st->conn, st->query);
     if (st->prep && st->prep->describe) {
         snprintf(st->name, sizeof(st->name), "fupg%"UVuf, st->prep->name);
         st->describe = st->prep->describe;
@@ -142,7 +142,7 @@ static void fupg_st_prepare(pTHX_ fupg_st *st) {
 static SV *fupg_st_param_types(pTHX_ fupg_st *st) {
     fupg_st_prepare(aTHX_ st);
     int i, nparams = PQnparams(st->describe);
-    AV *av = newAV_alloc_x(nparams);
+    AV *av = nparams == 0 ? newAV() : newAV_alloc_x(nparams);
     for (i=0; i<nparams; i++)
         av_push_simple(av, newSViv(PQparamtype(st->describe, i)));
     return sv_2mortal(newRV_noinc((SV *)av));
@@ -151,7 +151,7 @@ static SV *fupg_st_param_types(pTHX_ fupg_st *st) {
 static SV *fupg_st_columns(pTHX_ fupg_st *st) {
     fupg_st_prepare(aTHX_ st);
     int i, nfields = PQnfields(st->describe);
-    AV *av = newAV_alloc_x(nfields);
+    AV *av = nfields == 0 ? newAV() : newAV_alloc_x(nfields);
     for (i=0; i<nfields; i++) {
         HV *hv = newHV();
         const char *name = PQfname(st->describe, i);
@@ -281,7 +281,7 @@ static void fupg_st_check_dupcols(pTHX_ fupg_st *st, int start) {
 
 static SV *fupg_st_exec(pTHX_ fupg_st *st) {
     fupg_st_execute(aTHX_ st);
-    return fupg_exec_result(st->result);
+    return fupg_exec_result(aTHX_ st->result);
 }
 
 static SV *fupg_st_val(pTHX_ fupg_st *st) {
@@ -313,7 +313,7 @@ static SV *fupg_st_rowa(pTHX_ fupg_st *st) {
     fupg_st_execute(aTHX_ st);
     if (PQntuples(st->result) == 0) fu_confess("Invalid use of $st->rowl() on query returning zero rows");
     if (PQntuples(st->result) > 1) fu_confess("Invalid use of $st->rowl() on query returning more than one row");
-    AV *av = newAV_alloc_x(st->nfields);
+    AV *av = st->nfields == 0 ? newAV() : newAV_alloc_x(st->nfields);
     SV *sv = sv_2mortal(newRV_noinc((SV *)av));
     int i;
     for (i=0; i<st->nfields; i++) av_push_simple(av, fupg_st_getval(aTHX_ st, 0, i));
@@ -338,10 +338,10 @@ static SV *fupg_st_rowh(pTHX_ fupg_st *st) {
 static SV *fupg_st_alla(pTHX_ fupg_st *st) {
     fupg_st_execute(aTHX_ st);
     int i, j, nrows = PQntuples(st->result);
-    AV *av = newAV_alloc_x(nrows);
+    AV *av = nrows == 0 ? newAV() : newAV_alloc_x(nrows);
     SV *sv = sv_2mortal(newRV_noinc((SV *)av));
     for (i=0; i<nrows; i++) {
-        AV *row = newAV_alloc_x(st->nfields);
+        AV *row = st->nfields == 0 ? newAV() : newAV_alloc_x(st->nfields);
         av_push_simple(av, newRV_noinc((SV *)row));
         for (j=0; j<st->nfields; j++)
             av_push_simple(row, fupg_st_getval(aTHX_ st, i, j));
@@ -353,7 +353,7 @@ static SV *fupg_st_allh(pTHX_ fupg_st *st) {
     fupg_st_execute(aTHX_ st);
     fupg_st_check_dupcols(aTHX_ st, 0);
     int i, j, nrows = PQntuples(st->result);
-    AV *av = newAV_alloc_x(nrows);
+    AV *av = nrows == 0 ? newAV() : newAV_alloc_x(nrows);
     SV *sv = sv_2mortal(newRV_noinc((SV *)av));
     for (i=0; i<nrows; i++) {
         HV *row = newHV();
@@ -369,7 +369,7 @@ static SV *fupg_st_allh(pTHX_ fupg_st *st) {
 static SV *fupg_st_flat(pTHX_ fupg_st *st) {
     fupg_st_execute(aTHX_ st);
     int i, j, nrows = PQntuples(st->result);
-    AV *av = newAV_alloc_x(nrows * st->nfields);
+    AV *av = nrows == 0 || st->nfields == 0 ? newAV() : newAV_alloc_x(nrows * st->nfields);
     SV *sv = sv_2mortal(newRV_noinc((SV *)av));
     for (i=0; i<nrows; i++) {
         for (j=0; j<st->nfields; j++)
@@ -386,7 +386,7 @@ static SV *fupg_st_kvv(pTHX_ fupg_st *st) {
     HV *hv = newHV();
     SV *sv = sv_2mortal(newRV_noinc((SV *)hv));
     for (i=0; i<nrows; i++) {
-        SV *key = fupg_st_getval(aTHX_ st, i, 0);
+        SV *key = sv_2mortal(fupg_st_getval(aTHX_ st, i, 0));
         if (hv_exists_ent(hv, key, 0)) fu_confess("Key '%s' is duplicated in $st->kvv() query results", SvPV_nolen(key));
         hv_store_ent(hv, key, st->nfields == 1 ? &PL_sv_yes : fupg_st_getval(aTHX_ st, i, 1), 0);
     }
@@ -400,9 +400,9 @@ static SV *fupg_st_kva(pTHX_ fupg_st *st) {
     HV *hv = newHV();
     SV *sv = sv_2mortal(newRV_noinc((SV *)hv));
     for (i=0; i<nrows; i++) {
-        SV *key = fupg_st_getval(aTHX_ st, i, 0);
+        SV *key = sv_2mortal(fupg_st_getval(aTHX_ st, i, 0));
         if (hv_exists_ent(hv, key, 0)) fu_confess("Key '%s' is duplicated in $st->kva() query results", SvPV_nolen(key));
-        AV *row = newAV_alloc_x(st->nfields);
+        AV *row = st->nfields == 1 ? newAV() : newAV_alloc_x(st->nfields-1);
         hv_store_ent(hv, key, newRV_noinc((SV *)row), 0);
         for (j=1; j<st->nfields; j++)
             av_push_simple(row, fupg_st_getval(aTHX_ st, i, j));
@@ -418,7 +418,7 @@ static SV *fupg_st_kvh(pTHX_ fupg_st *st) {
     HV *hv = newHV();
     SV *sv = sv_2mortal(newRV_noinc((SV *)hv));
     for (i=0; i<nrows; i++) {
-        SV *key = fupg_st_getval(aTHX_ st, i, 0);
+        SV *key = sv_2mortal(fupg_st_getval(aTHX_ st, i, 0));
         if (hv_exists_ent(hv, key, 0)) fu_confess("Key '%s' is duplicated in $st->kvh() query results", SvPV_nolen(key));
         HV *row = newHV();
         hv_store_ent(hv, key, newRV_noinc((SV *)row), 0);
