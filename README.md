@@ -23,3 +23,4 @@ Things that may or may not happen:
 - FU::Util additions: `uri_escape`, `VNDB::Util::query_encode`, `scrypt`, `urandom`.
 - FU::Validate - TUWF::Validate & normalization with some improvements.
 - FU::XML - TUWF::XMLXS with some improvements.
+- FU::Mailer - Simple sendmail wrapper
