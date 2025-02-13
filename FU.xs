@@ -205,6 +205,7 @@ void cache(fupg_st *x, ...)
     FU::Pg::st::text_results = FUPG_TEXT_RESULTS
     FU::Pg::st::text         = FUPG_TEXT
   CODE:
+    if (ix == 0 && x->prepared) fu_confess("Invalid attempt to change statement configuration after it has already been prepared or executed");
     FUPG_STFLAGS;
 
 void param_types(fupg_st *st)
