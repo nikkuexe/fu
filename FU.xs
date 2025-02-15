@@ -1,8 +1,11 @@
 #include <stdio.h>
 #include <errno.h>
-#include <string.h>
-#include <arpa/inet.h>
-#include <dlfcn.h>
+#include <string.h> /* strerror() */
+#include <arpa/inet.h> /* inet_ntop(), inet_ntoa() */
+#include <sys/socket.h> /* fd passing */
+#include <sys/un.h> /* fd passing */
+#include <dlfcn.h> /* dlopen() etc */
+
 
 #undef PERL_IMPLICIT_SYS
 #define PERL_NO_GET_CONTEXT
@@ -21,6 +24,7 @@
 #include "c/common.c"
 #include "c/jsonfmt.c"
 #include "c/jsonparse.c"
+#include "c/fdpass.c"
 #include "c/libpq.h"
 #include "c/pgtypes.c"
 #include "c/pgconn.c"
@@ -81,6 +85,15 @@ void json_parse(SV *val, ...)
   CODE:
     ST(0) = fujson_parse_xs(aTHX_ ax, items, val);
 
+void fdpass_send(int socket, int fd, SV *data)
+  CODE:
+    STRLEN buflen;
+    const char *buf = SvPVbyte(data, buflen);
+    ST(0) = sv_2mortal(newSViv(fufdpass_send(socket, fd, buf, buflen)));
+
+void fdpass_recv(int socket, UV len)
+  CODE:
+    XSRETURN(fufdpass_recv(aTHX_ ax, socket, len));
 
 
 MODULE = FU   PACKAGE = FU::Pg
