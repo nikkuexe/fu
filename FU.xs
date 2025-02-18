@@ -116,7 +116,7 @@ void new(int fd, int maxproc)
 void read_req(fufcgi *ctx, SV *headers, SV *params)
   CODE:
     ST(0) = sv_2mortal(newSViv(fufcgi_read_req(aTHX_ ctx, headers, params)));
-    ctx->off = 8;
+    ctx->off = ctx->len = 0;
 
 void keepalive(fufcgi *ctx)
   CODE:
@@ -130,8 +130,7 @@ void print(fufcgi *ctx, SV *sv)
 
 void flush(fufcgi *ctx)
   CODE:
-    fufcgi_flush(ctx);
-    ctx->off = ctx->len = ctx->reqid = 0;
+    fufcgi_done(ctx);
 
 void DESTROY(fufcgi *ctx)
   CODE:
