@@ -20,5 +20,4 @@ Things that may or may not happen:
 - FU::JSON - JSON::{XS,PP,etc}-compatible wrapper around FU::Util's JSON functions? I prolly won't need this myself, but could be handy.
 - FU::Log - Basic logger.
 - FU::Validate - TUWF::Validate & normalization with some improvements.
-- FU::XML - TUWF::XMLXS with some improvements.
 - FU::Mailer - Simple sendmail wrapper

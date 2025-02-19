@@ -62,9 +62,6 @@ my @errors = (
     *STDOUT, qr/unable to format unknown value/,
     'NaN'+0, qr/unable to format floating point NaN or Inf as JSON/,
     'Inf'+0, qr/unable to format floating point NaN or Inf as JSON/,
-    "\x{D83D}", qr/invalid codepoint encountered in string/,
-    "\x{DE03}", qr/invalid codepoint encountered in string/,
-    do { no warnings 'portable'; "\x{ffffffff}" }, qr/invalid codepoint encountered in string/,
     do { my $o = {}; bless $o, 'FU::Whatever' }, qr/unable to format 'FU::Whatever' object as JSON/,
     do { my $o = {}; bless $o, 'MyToJSONSelf' }, qr/MyToJSONSelf::TO_JSON method returned same object as was passed instead of a new one/,
 );

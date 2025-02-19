@@ -163,6 +163,10 @@ be sufficient. The following is probably an improvement:
 
   json_format($data) =~ s{</}{<\\/}rg =~ s/<!--/<\\u0021--/rg;
 
+This function generates invalid JSON if you pass it a string with invalid
+Unicode characters; I don't see how you'd ever accidentally end up with such a
+string, anyway.
+
 The following C<%options> are supported:
 
 =over
