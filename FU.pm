@@ -537,6 +537,7 @@ sub db {
 }
 
 sub sql { fu->db->q(@_) }
+sub SQL { fu->db->Q(@_) }
 
 
 
@@ -747,6 +748,8 @@ standalone and can be used independently of the framework:
 =item * L<FU::Util> - JSON parsing & formatting, URI encoding, etc.
 
 =item * L<FU::Pg> - PostgreSQL client.
+
+=item * L<FU::SQL> - Small and safe query builder.
 
 =item * L<FU::XMLWriter> - Dynamic XML generation, easy and fast.
 

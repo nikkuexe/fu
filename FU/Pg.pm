@@ -6,7 +6,16 @@ _load_libpq();
 
 package FU::Pg::conn {
     sub lib_version { FU::Pg::lib_version() }
+
+    sub Q {
+        require FU::SQL;
+        my $s = shift;
+        my($sql, $params) = FU::SQL::SQL(@_)->compile(placeholder_style => 'pg', in_style => 'pg');
+        $s->q($sql, @$params);
+    }
 };
+
+*FU::Pg::txn::Q = \*FU::Pg::conn::Q;
 
 package FU::Pg::error {
     use overload '""' => sub($e, @) { $e->{full_message} };
@@ -20,6 +29,8 @@ __END__
 FU::Pg - The Ultimate (synchronous) Interface to PostgreSQL
 
 =head1 SYNOPSYS
+
+  use FU::Pg;
 
   my $conn = FU::Pg->connect("dbname=test user=test password=nottest");
 
@@ -146,6 +157,11 @@ match the number of placeholders in C<$sql>.
 Note that this method just creates a statement object, the given query is not
 prepared or executed until the appropriate statement methods (see below) are
 used.
+
+=item $conn->Q(@args)
+
+Same as C<< $conn->q() >> but uses L<FU::SQL> to construct the SQL query and
+bind parameters.
 
 =back
 
@@ -358,6 +374,8 @@ Transaction methods:
 =item $txn->exec(..)
 
 =item $txn->q(..)
+
+=item $txn->Q(..)
 
 Run a query inside the transaction. These work the same as the respective
 methods on the parent C<$conn> object.
