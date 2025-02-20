@@ -312,3 +312,11 @@ for more weirdness and edge cases.
 
 See also L<IO::FDPass> for a more portable solution, although that one does not
 support passing along regular data.
+
+=head1 COPYRIGHT
+
+MIT.
+
+=head1 AUTHOR
+
+Yorhel <projects@yorhel.nl>

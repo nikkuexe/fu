@@ -522,3 +522,11 @@ Popular DBI wrapper with some API conveniences. I may have taken some
 inspiration from it in the design of this module's API.
 
 =back
+
+=head1 COPYRIGHT
+
+MIT.
+
+=head1 AUTHOR
+
+Yorhel <projects@yorhel.nl>
