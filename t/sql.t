@@ -68,4 +68,22 @@ t IN([]), '= ANY($1)', [[]], in_style => 'pg', placeholder_style => 'pg';
 
 t WHERE({ id => IN([1,2]) }), 'WHERE ( id IN(?,?) )', [1,2];
 
+sub somefunc { 'not actually const' }
+t SQL(somefunc), '?', [somefunc];
+
+use constant constval => 'this is a constant';
+t SQL(constval), constval, [];
+
+sub otherfunc { constval }
+t SQL(otherfunc), '?', [otherfunc];
+
+sub passthrough { $_[0] }
+t SQL(passthrough 'hi'), '?', ['hi'];
+
+use Hash::Util;
+my %hash = (v => 'value');
+Hash::Util::lock_keys(%hash);
+Hash::Util::lock_value(%hash, 'v');
+t SQL($hash{v}), 'value', [];
+
 done_testing;
