@@ -107,6 +107,12 @@ f uuid => 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a111';
 f uuid => 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a1';
 f uuid => 'a0egbc99-9c0b-4ef8-bb6d-6bb9bd380a11';
 
+$conn->exec('SET timezone=utc');
+v timestamptz => 0, undef, '1970-01-01 00:00:00+00';
+v timestamptz => 1740133814.705915, undef, '2025-02-21 10:30:14.705915+00';
+v timestamp => 0, undef, '1970-01-01 00:00:00';
+v timestamp => 1740133814.705915, undef, '2025-02-21 10:30:14.705915';
+
 v 'int[]', [], undef, '{}';
 v 'int[]', [1], undef, '{1}';
 v 'int[]', [1,-3,undef,3], undef, '{1,-3,NULL,3}';
