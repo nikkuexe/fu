@@ -170,3 +170,9 @@ static SV *fustr_done_(pTHX_ fustr *s) {
 #define fustr_writebeT(T, bits, s, in) fu_tobeT(T, bits, fustr_write_buf(s, bits>>3), in)
 #define fustr_writebeI(bits, s, in) fustr_writebeT(I##bits, bits, s, in)
 #define fustr_writebeU(bits, s, in) fustr_writebeT(U##bits, bits, s, in)
+
+
+/* Return the difference between two struct timespecs as fractional seconds. */
+static double fu_timediff(const struct timespec *a, const struct timespec *b) {
+    return ((double)(a->tv_sec - b->tv_sec)) + (double)(a->tv_nsec - b->tv_nsec) / 1000000000.0;
+}

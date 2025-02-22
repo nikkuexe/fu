@@ -401,6 +401,46 @@ subtest 'Prepared statement cache', sub {
     ok !defined numexec('SELECT 2');
 };
 
+
+subtest 'Tracing', sub {
+    my @log;
+    $conn->query_trace(sub($st) { push @log, $st });
+
+    is_deeply $conn->q('SELECT 1 AS a, $1 AS b', 123)->rowa, [ 1, 123 ];
+    is scalar @log, 1;
+    my $st = shift @log;
+    is ref $st, 'FU::Pg::st';
+    is_deeply $st->param_types, [ 25 ];
+    is_deeply $st->param_values, [ 123 ];
+    is_deeply $st->columns, [{ name => 'a', oid => 23 }, { name => 'b', oid => 25 }];
+    is $st->nrows, 1;
+    is $st->query, 'SELECT 1 AS a, $1 AS b';
+    ok $st->exec_time > 0 && $st->exec_time < 1;
+    ok $st->prepare_time > 0 && $st->prepare_time < 1;
+    ok !$st->get_cache;
+    ok $st->text_params;
+    ok $st->text_results;
+
+    $conn->exec('SET client_encoding=UTF8');
+    is scalar @log, 1;
+    $st = shift @log;
+    is ref $st, 'FU::Pg::st';
+    is_deeply $st->param_types, [];
+    is_deeply $st->param_values, [];
+    is_deeply $st->columns, [];
+    ok !defined $st->nrows;
+    is $st->query, 'SET client_encoding=UTF8';
+    ok $st->exec_time > 0 && $st->exec_time < 1;
+    ok !defined $st->prepare_time;
+    ok !$st->get_cache;
+    ok $st->text_params;
+    ok $st->text_results;
+
+    $conn->query_trace(undef);
+    $conn->exec('SELECT 1');
+    is scalar @log, 0;
+};
+
 {
     my $st = $conn->q("SELECT 1");
     undef $conn; # statement keeps the connection alive
