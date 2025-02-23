@@ -372,8 +372,7 @@ returns.
 
 =item $st->nrows
 
-Returns the number of rows the query returned, may return C<undef> for
-C<exec()>-style queries.
+Number of rows returned by the query.
 
 =item $st->exec_time
 

@@ -428,7 +428,7 @@ subtest 'Tracing', sub {
     is_deeply $st->param_types, [];
     is_deeply $st->param_values, [];
     is_deeply $st->columns, [];
-    ok !defined $st->nrows;
+    is $st->nrows, 0;
     is $st->query, 'SET client_encoding=UTF8';
     ok $st->exec_time > 0 && $st->exec_time < 1;
     ok !defined $st->prepare_time;

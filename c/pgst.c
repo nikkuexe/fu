@@ -63,6 +63,7 @@ static SV *fupg_exec(pTHX_ fupg_conn *c, const char *sql) {
         fupg_st *st = safecalloc(1, sizeof(*st));
         st->conn = c;
         SvREFCNT_inc(c->self);
+        st->cookie = c->cookie;
         st->query = savepv(sql);
         st->stflags = c->stflags;
         st->result = r;

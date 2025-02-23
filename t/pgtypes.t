@@ -40,6 +40,8 @@ sub f($type, $p_in) {
     ok !eval { $conn->q("SELECT \$1::$type", $p_in)->val; 1 }, "$test fail";
 }
 
+ok !defined $conn->q('SELECT pg_sleep(0)')->val; # void
+
 v bool => true,  undef, 1, 't';
 v bool => false, undef, 0, 'f';
 

@@ -351,7 +351,7 @@ void columns(fupg_st *st)
 
 void nrows(fupg_st *st)
   CODE:
-    ST(0) = st->result ? fupg_exec_result(aTHX_ st->result) : &PL_sv_undef;
+    ST(0) = st->result ? sv_2mortal(newSViv(PQntuples(st->result))) : &PL_sv_undef;
 
 void query(fupg_st *st)
   CODE:
