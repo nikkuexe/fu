@@ -26,7 +26,7 @@ sub fu() { $fu }
 FU::Log::capture_warn(1);
 FU::Log::set_fmt(sub($msg) {
     FU::Log::default_fmt($msg,
-        fu->path && fu->method ? fu->method.' '.fu->path.(fu->query?'?'.fu->query:'') : '[init]',
+        fu->path && fu->method ? fu->method.' '.fu->path.(fu->query?'?'.fu->query:'') : '[global]',
     );
 });
 
@@ -292,10 +292,12 @@ sub _log_err($e) {
     return if !debug && ref $@ eq 'FU::err' && $@->[0] != 500;
     if (!$REQ->{full_err} && (ref $@ ne 'FU::err' || $@->[0] == 500)) {
         $REQ->{full_err}++;
+        $e =~ s/^\s+//;
+        $e =~ s/\s+$//;
         log_write join "\n",
             'IP: '.($REQ->{ip}||'-'),
             'Headers:', (map "  $_: $REQ->{hdr}{$_}", sort keys $REQ->{hdr}->%*),
-            'ERROR:', $e =~ s/(^|\n)/\n  /rg;
+            'ERROR:'.($e =~ s/(^|\n)/\n  /rg);
             # TODO: decoded body, if we have that.
     } else {
         log_write $e;
@@ -667,6 +669,7 @@ sub send_file($, $root, $path) {
     return if $path =~ /\.\./;
 
     my $fn = "$root/$path";
+    return if !-f $fn;
     my $m = (stat $fn)[9];
     return if !defined $m;
 
@@ -687,6 +690,16 @@ sub send_file($, $root, $path) {
         fu->set_body($body);
     }
     fu->set_header('content-type', $ctype);
+    fu->done;
+}
+
+sub redirect($, $code, $location) {
+    state $alias = {qw/ perm 301  temp 302  tempget 303  tempsame 307  permsame 308 /};
+    fu->reset;
+    fu->status($alias->{$code} // $code);
+    fu->set_header(location => "$location");
+    fu->set_header('content-type', 'text/plain');
+    fu->set_body("Redirecting to $location\n");
     fu->done;
 }
 
@@ -1236,13 +1249,24 @@ C<application/octet-stream>.
 This method sets an appropriate C<last-modified> header and supports
 conditional requests with C<if-modified-since>.
 
+=item fu->redirect($code, $location)
+
+Generates a HTTP redirect response and calls C<< fu->done >>. C<$code> can be
+one of the following status codes or an alias:
+
+  Status  Alias      Semantics
+  ----------------------------------------
+  301     perm       Permanent, method may or may not change to GET
+  302     temp       Temporary, method may or may not change to GET
+  303     tempget    Temporary to GET
+  307     tempsame   Temporary without changing method
+  308     permsame   Permanent without changing method
+
 =back
 
 I<TODO:> Setting cookies.
 
 I<TODO:> JSON output.
-
-I<TODO:> Redirection responses.
 
 
 =head2 Running the Site

@@ -38,7 +38,7 @@ sub uri_unescape :prototype($) ($s) {
 sub query_decode :prototype($) ($s) {
     my %o;
     for (split /&/, $s//'') {
-        my($k,$v) = map uri_unescape($_), split /=/;
+        my($k,$v) = map uri_unescape($_), split /=/, $_, 2;
         $v //= builtin::true;
         if (ref $o{$k}) { push $o{$k}->@*, $v }
         elsif (exists $o{$k}) { $o{$k} = [ $o{$k}, $v ] }

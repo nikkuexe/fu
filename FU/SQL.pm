@@ -51,7 +51,7 @@ sub VALUES {
     : SQL 'VALUES (', COMMA(@_), ')';
 }
 
-sub IN($a) {
+sub IN :prototype($) ($a) {
     confess "Expected arrayref" if ref $a ne 'ARRAY';
     bless \$a, 'FU::SQL::in'
 }

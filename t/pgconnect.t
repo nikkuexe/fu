@@ -117,9 +117,6 @@ subtest '$st->val', sub {
 };
 
 subtest '$st->rowl', sub {
-    ok !eval { $conn->q('SELECT 1 WHERE false')->rowl; 1 };
-    like $@, qr/on query returning zero rows/;
-
     ok !eval { $conn->q('SELECT 1 UNION SELECT 2')->rowl; 1 };
     like $@, qr/on query returning more than one row/;
 
@@ -130,34 +127,31 @@ subtest '$st->rowl', sub {
     is_deeply [$conn->q('SELECT 1, null')->rowl], [1, undef];
     is_deeply [$conn->q('SELECT 1, $1', undef)->rowl], [1, undef];
     is_deeply [$conn->q('SELECT 1, $1::int', undef)->text_params(0)->rowl], [1, undef];
+    is_deeply [$conn->q('SELECT 1 WHERE false')->rowl], [];
 };
 
 subtest '$st->rowa', sub {
-    ok !eval { $conn->q('SELECT 1 WHERE false')->rowa; 1 };
-    like $@, qr/on query returning zero rows/;
-
     ok !eval { $conn->q('SELECT 1 UNION SELECT 2')->rowa; 1 };
     like $@, qr/on query returning more than one row/;
 
     ok !eval { $conn->q('SELEXT')->rowa; 1; };
+    is $conn->q('SELECT 1 WHERE false')->rowa, undef;
     is_deeply $conn->q('SELECT')->rowa, [];
     is_deeply $conn->q('SELECT 1, 2')->rowa, [1, 2];
     is_deeply $conn->q('SELECT 1, null')->rowa, [1, undef];
     is_deeply $conn->q('SELECT 1, $1', undef)->rowa, [1, undef];
     is_deeply $conn->q('SELECT 1, $1::int', undef)->text_params(0)->rowa, [1, undef];
+
 };
 
 subtest '$st->rowh', sub {
-    ok !eval { $conn->q('SELECT 1 WHERE false')->rowh; 1 };
-    like $@, qr/on query returning zero rows/;
-
     ok !eval { $conn->q('SELECT 1 UNION SELECT 2')->rowh; 1 };
     like $@, qr/on query returning more than one row/;
 
     ok !eval { $conn->q('SELECT 1 as a, 2 as a')->rowh; 1 };
     like $@, qr/Query returns multiple columns with the same name/;
 
-    ok !eval { $conn->q('SELEXT')->rowh; 1; };
+    is $conn->q('SELECT 1 WHERE false')->rowh, undef;
     is_deeply $conn->q('SELECT')->rowh, {};
     is_deeply $conn->q('SELECT 1 as a, 2 as b')->rowh, {a => 1, b => 2};
     is_deeply $conn->q('SELECT 1 as a, null as b')->rowh, {a => 1, b => undef};

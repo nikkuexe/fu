@@ -363,23 +363,23 @@ static SV *fupg_st_val(pTHX_ fupg_st *st) {
 static I32 fupg_st_rowl(pTHX_ fupg_st *st, I32 ax) {
     dSP;
     fupg_st_execute(aTHX_ st);
-    if (PQntuples(st->result) == 0) fu_confess("Invalid use of $st->rowl() on query returning zero rows");
     if (PQntuples(st->result) > 1) fu_confess("Invalid use of $st->rowl() on query returning more than one row");
+    int nfields = PQntuples(st->result) == 0 ? 0 : st->nfields;
     if (GIMME_V != G_LIST) {
-        ST(0) = sv_2mortal(newSViv(st->nfields));
+        ST(0) = sv_2mortal(newSViv(nfields));
         return 1;
     }
     (void)POPs;
-    EXTEND(SP, st->nfields);
+    EXTEND(SP, nfields);
     int i;
-    for (i=0; i<st->nfields; i++) mPUSHs(fupg_st_getval(aTHX_ st, 0, i));
-    return st->nfields;
+    for (i=0; i<nfields; i++) mPUSHs(fupg_st_getval(aTHX_ st, 0, i));
+    return nfields;
 }
 
 static SV *fupg_st_rowa(pTHX_ fupg_st *st) {
     fupg_st_execute(aTHX_ st);
-    if (PQntuples(st->result) == 0) fu_confess("Invalid use of $st->rowl() on query returning zero rows");
     if (PQntuples(st->result) > 1) fu_confess("Invalid use of $st->rowl() on query returning more than one row");
+    if (PQntuples(st->result) == 0) return &PL_sv_undef;
     AV *av = st->nfields == 0 ? newAV() : newAV_alloc_x(st->nfields);
     SV *sv = sv_2mortal(newRV_noinc((SV *)av));
     int i;
@@ -390,8 +390,8 @@ static SV *fupg_st_rowa(pTHX_ fupg_st *st) {
 static SV *fupg_st_rowh(pTHX_ fupg_st *st) {
     fupg_st_execute(aTHX_ st);
     fupg_st_check_dupcols(aTHX_ st, 0);
-    if (PQntuples(st->result) == 0) fu_confess("Invalid use of $st->rowh() on query returning zero rows");
     if (PQntuples(st->result) > 1) fu_confess("Invalid use of $st->rowh() on query returning more than one row");
+    if (PQntuples(st->result) == 0) return &PL_sv_undef;
     HV *hv = newHV();
     SV *sv = sv_2mortal(newRV_noinc((SV *)hv));
     int i;

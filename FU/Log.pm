@@ -12,6 +12,8 @@ our $in_log = 0;
 
 sub default_fmt($msg, @extra) {
     my $pre = '';
+    $msg =~ s/^\s+//;
+    $msg =~ s/\s+$//;
     if ($msg =~ /\n/) {
         $msg =~ s/(^|\n)/\n# /g;
         $msg .= "\n";
@@ -25,7 +27,6 @@ sub default_fmt($msg, @extra) {
 sub log_write($msg) {
     local $SIG{__WARN__} = undef if $capture_warn;
 
-    chomp $msg;
     my $line = (!$in_log && eval {
         local $in_log = 1;
         $fmt->($msg)

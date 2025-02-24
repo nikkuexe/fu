@@ -62,11 +62,11 @@ t VALUES([1, $x, 'NOW()', RAW 'NOW()']), 'VALUES ( ? , ? , ? , NOW() )', [1, $x,
 t VALUES(P {}), 'VALUES ( ? )', [{}];
 t VALUES(P []), 'VALUES ( ? )', [[]];
 
-t IN([1,2,'a',undef,$x]), 'IN(?,?,?,?,?)', [1,2,'a',undef,$x];
-t IN([1,2,'a',undef,$x]), '= ANY(?)', [[1,2,'a',undef,$x]], in_style => 'pg';
-t IN([]), '= ANY($1)', [[]], in_style => 'pg', placeholder_style => 'pg';
+t IN [1,2,'a',undef,$x], 'IN(?,?,?,?,?)', [1,2,'a',undef,$x];
+t IN [1,2,'a',undef,$x], '= ANY(?)', [[1,2,'a',undef,$x]], in_style => 'pg';
+t IN [], '= ANY($1)', [[]], in_style => 'pg', placeholder_style => 'pg';
 
-t WHERE({ id => IN([1,2]) }), 'WHERE ( id IN(?,?) )', [1,2];
+t WHERE({ id => IN [1,2] }), 'WHERE ( id IN(?,?) )', [1,2];
 
 sub somefunc { 'not actually const' }
 t SQL(somefunc), '?', [somefunc];

@@ -18,6 +18,13 @@ is query_encode
     { "\xfe" => [ 1, undef, 3, builtin::false, builtin::true ] },
     "%c3%be=1&%c3%be=3&%c3%be";
 
+is_deeply
+    query_decode('a=&a=&b=&c==x&d=x='),
+    { a => ['', ''], b => '', c => '=x', d => 'x=' };
+
+is query_encode { a => ['', ''], b => '', c => '=x', d => 'x=' }, 'a=&a=&b=&c=%3dx&d=x%3d';
+
+
 sub FUTILTEST::TO_QUERY { '&'.($_[0][0] + 1) }
 
 is query_encode

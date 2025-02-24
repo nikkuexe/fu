@@ -237,24 +237,26 @@ if no rows are returned or if its value is I<NULL>.
 
 =item $st->rowl
 
-Return the first row as a list. Throws an error if the query does not return
-exactly one row.
+Return the first row as a list, or an empty list if no rows are returned.
+Throws an error if the query returned more than one row.
 
   my($id, $title) = $conn->q('SELECT id, title FROM books LIMIT 1')->rowl;
   # ($id, $title) = (1, 'Revelation Space');
 
 =item $st->rowa
 
-Return the first row as an arrayref, equivalent to C<< [$st->rowl] >> but
-might be slightly more efficient.
+Return the first row as an arrayref, equivalent to C<< [$st->rowl] >> but might
+be slightly more efficient. Returns C<undef> if the query did not generate any
+rows.
 
   my $row = $conn->q('SELECT id, title FROM books LIMIT 1')->rowa;
   # $row = [1, 'Revelation Space'];
 
 =item $st->rowh
 
-Return the first row as a hashref. Also throws an error if the query returns
-multiple columns with the same name.
+Return the first row as a hashref. Returns C<undef> if the query did not
+generate any rows. Throws an error if the query returns multiple columns with
+the same name.
 
   my $row = $conn->q('SELECT id, title FROM books LIMIT 1')->rowh;
   # $row = { id => 1, title => 'Revelation Space' };
