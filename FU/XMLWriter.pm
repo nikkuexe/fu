@@ -83,6 +83,11 @@ __END__
 
 FU::XMLWriter - Convenient and efficient XML and HTML generator.
 
+=head1 EXPERIMENTAL
+
+This module is still in development and there will likely be a few breaking API
+changes, see the main L<FU> module for details.
+
 =head1 SYNOPSIS
 
   use FU::XMLWriter ':html5';

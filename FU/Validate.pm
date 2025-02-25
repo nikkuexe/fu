@@ -1,7 +1,7 @@
 package FU::Validate 0.1;
 
 use v5.36;
-use experimental 'builtin';
+use experimental 'builtin', 'for_list';
 use builtin qw/true false blessed/;
 use Carp 'confess';
 use FU::Util 'to_bool';
@@ -365,6 +365,11 @@ __END__
 =head1 NAME
 
 FU::Validate - Data and form validation and normalization
+
+=head1 EXPERIMENTAL
+
+This module is still in development and there will likely be a few breaking API
+changes, see the main L<FU> module for details.
 
 =head1 DESCRIPTION
 

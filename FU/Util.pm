@@ -98,6 +98,11 @@ a core Perl installation but aren't for some reason because the Perl community
 doesn't believe in the concept of a "batteries included" standard library.
 </rant>
 
+=head1 EXPERIMENTAL
+
+This module is still in development and there will likely be a few breaking API
+changes, see the main L<FU> module for details.
+
 =head1 SYNOPSIS
 
   use FU::Util qw/json_format/;

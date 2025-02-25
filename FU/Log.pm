@@ -65,6 +65,11 @@ __END__
 
 FU::Log - Extremely Basic Process-Wide Logging Infrastructure
 
+=head1 EXPERIMENTAL
+
+This module is still in development and there will likely be a few breaking API
+changes, see the main L<FU> module for details.
+
 =head1 SYNOPSIS
 
   use FU::Log 'log_write';

@@ -1,4 +1,4 @@
-use v5.38;
+use v5.36;
 use Test::More;
 use FU::Util 'httpdate_format', 'httpdate_parse';
 

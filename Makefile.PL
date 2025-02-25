@@ -8,12 +8,16 @@ os_unsupported if $Config{usequadmath};
 WriteMakefile(
     NAME => 'FU',
     VERSION_FROM => 'FU.pm',
+    ABSTRACT_FROM => 'FU.pm',
     LICENSE => 'mit',
+    AUTHOR => 'Yorhel <projects@yorhel.nl>',
     NO_MYMETA => 1,
     MIN_PERL_VERSION => 'v5.36',
     META_MERGE => {
         dynamic_config => 0,
+        resources => {
+            repository => 'https://code.blicky.net/yorhel/fu',
+        },
     },
-    OPTIMIZE => '-g -O2 -Wall -Wextra',
     depend => { '$(OBJECT)', 'c/*.c' },
 );

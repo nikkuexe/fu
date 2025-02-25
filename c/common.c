@@ -180,7 +180,7 @@ static double fu_timediff(const struct timespec *a, const struct timespec *b) {
 
 
 /* -1 if arg is not a bool, 0 on false, 1 on true */
-static int fu_2bool(SV *val) {
+static int fu_2bool(pTHX_ SV *val) {
     if (SvIsBOOL(val)) return BOOL_INTERNALS_sv_isbool_true(val) ? 1 : 0;
     if (!SvROK(val)) return -1;
     SV *rv = SvRV(val);
