@@ -22,7 +22,7 @@ is_deeply
     query_decode('a=&a=&b=&c==x&d=x='),
     { a => ['', ''], b => '', c => '=x', d => 'x=' };
 
-is query_encode { a => ['', ''], b => '', c => '=x', d => 'x=' }, 'a=&a=&b=&c=%3dx&d=x%3d';
+is query_encode { a => ['', '', \1], b => '', c => '=x', d => 'x=' }, 'a=&a=&a&b=&c=%3dx&d=x%3d';
 
 
 sub FUTILTEST::TO_QUERY { '&'.($_[0][0] + 1) }

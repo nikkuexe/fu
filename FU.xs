@@ -91,6 +91,13 @@ EOT
 
 MODULE = FU   PACKAGE = FU::Util
 
+void to_bool(SV *val)
+  PROTOTYPE: $
+  CODE:
+    SvGETMAGIC(val);
+    int r = fu_2bool(val);
+    ST(0) = r < 0 ? &PL_sv_undef : r ? &PL_sv_yes : &PL_sv_no;
+
 void json_format(SV *val, ...)
   CODE:
     ST(0) = fujson_fmt_xs(aTHX_ ax, items, val);

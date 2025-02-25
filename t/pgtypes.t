@@ -89,11 +89,11 @@ f float8 => $_ for ('', 'a', '123g', []);
 v json => {}, undef, '{}';
 # XXX: Huh, what's causing this "pretty" formatting?
 v json => [1, undef, true, "hello"], undef, qq#[\n   1,\n   null,\n   true,\n   "hello"\n]#;
-f json => \1;
+f json => \2;
 
 v jsonb => {}, undef, '{}';
 v jsonb => [1, undef, true, "hello"], undef, '[1, null, true, "hello"]';
-f jsonb => \1;
+f jsonb => \2;
 
 v jsonpath => $_ for ('$."key"', '$."a[*]"?(@ > 2)');
 f jsonpath => $_ for ('', 'hello world');

@@ -58,7 +58,7 @@ my @tests = (
 );
 
 my @errors = (
-    \1, qr/unable to format reference/,
+    \2, qr/unable to format reference/,
     *STDOUT, qr/unable to format unknown value/,
     'NaN'+0, qr/unable to format floating point NaN or Inf as JSON/,
     'Inf'+0, qr/unable to format floating point NaN or Inf as JSON/,

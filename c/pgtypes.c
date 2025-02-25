@@ -77,7 +77,8 @@ RECVFN(bool) {
 }
 
 SENDFN(bool) {
-    fustr_write_ch(out, SvTRUE(val) ? 1 : 0);
+    int r = fu_2bool(val); /* So that we also recognize \0 and \1 */
+    fustr_write_ch(out, r < 0 ? SvTRUE(val) : r);
 }
 
 RECVFN(void) {
