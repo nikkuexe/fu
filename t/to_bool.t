@@ -38,4 +38,10 @@ SKIP: {
     is to_bool Cpanel::JSON::XS::false(), false;
 }
 
+SKIP: {
+    eval { require boolean; 1 } || skip '"boolean" not installed';
+    is to_bool boolean::true(), true;
+    is to_bool boolean::false(), false;
+}
+
 done_testing;

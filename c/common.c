@@ -189,6 +189,7 @@ static int fu_2bool(SV *val) {
         HV *stash = SvSTASH(rv);
         /* Historical: "JSON::XS::Boolean", not used by JSON::XS since 3.0 in 2013 */
         if (stash == gv_stashpvs("JSON::PP::Boolean", 0) /* Also covers Types::Serialiser::Boolean and used by a bunch of other modules */
+                || stash == gv_stashpvs("boolean", 0)
                 || stash == gv_stashpvs("Mojo::JSON::_Bool", 0)
                 || stash == gv_stashpvs("JSON::Tiny::_Bool", 0))
             return !!SvIV(rv);

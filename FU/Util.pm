@@ -120,7 +120,7 @@ code and provide a gradual migration path to the new builtin booleans.
 Returns C<undef> if C<$val> is not likely to be a distinct boolean type,
 otherwise it returns a normalized C<builtin::true> or C<builtin::false>.
 
-This function recognizes the builtin booleans, C<\0>, C<\1>,
+This function recognizes the builtin booleans, C<\0>, C<\1>, L<boolean>,
 L<Types::Serialiser> (which is used by L<JSON::XS>, L<JSON::SIMD>, L<CBOR::XS>
 and others), L<JSON::PP> (also used by L<Cpanel::JSON::XS> and others),
 L<JSON::Tiny> and L<Mojo::JSON>.
