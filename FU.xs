@@ -229,6 +229,9 @@ void q(fupg_conn *c, SV *sv, ...)
     FUPG_CONN_COOKIE;
     ST(0) = fupg_q(aTHX_ c, c->stflags, SvPVutf8_nolen(sv), ax, items);
 
+void _set_type(fupg_conn *c, SV *name, SV *sendsv, SV *recvsv)
+  CODE:
+    fupg_set_type(c, name, sendsv, recvsv);
 
 
 MODULE = FU   PACKAGE = FU::Pg::txn
