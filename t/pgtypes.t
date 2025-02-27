@@ -2,6 +2,7 @@ use v5.36;
 use Test::More;
 no warnings 'experimental::builtin';
 use builtin qw/true false is_bool created_as_number/;
+use Config;
 
 plan skip_all => $@ if !eval { require FU::Pg; } && $@ =~ /Unable to load libpq/;
 die $@ if $@;
