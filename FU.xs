@@ -21,6 +21,10 @@
 #define BOOL_INTERNALS_sv_isbool_true(x) SvPVXtrue(x)
 #endif
 
+/* Disable key/value struct packing in khashl, so we can safely take a pointer
+ * to values inside the hash table. */
+#define kh_packed
+
 #include "c/khashl.h"
 #include "c/common.c"
 #include "c/jsonfmt.c"

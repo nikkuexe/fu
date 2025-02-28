@@ -44,8 +44,7 @@ my @tabs = (
                 td_ fu->headers->{$_};
             } for sort keys fu->headers->%*;
         };
-        h2_ 'Body';
-        p_ 'TODO';
+        # TODO: Body? Certainly useful for JSON
         ('Request')
     },
 
