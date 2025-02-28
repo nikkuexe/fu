@@ -235,7 +235,7 @@ void q(fupg_conn *c, SV *sv, ...)
 
 void _set_type(fupg_conn *c, SV *name, SV *sendsv, SV *recvsv)
   CODE:
-    fupg_set_type(c, name, sendsv, recvsv);
+    fupg_set_type(aTHX_ c, name, sendsv, recvsv);
     XSRETURN(1);
 
 
