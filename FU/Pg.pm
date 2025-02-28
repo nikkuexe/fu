@@ -371,7 +371,9 @@ parameter in the given C<$sql> string. Example:
   # $oids = []
 
 This method can be called before the query has been executed, but will then
-trigger a prepare operation.
+trigger a prepare operation. An empty array is also returned if the query has
+already been executed without a separate preparation step; this happens if
+prepared statement caching is disabled and C<text_params> is enabled.
 
 =item $st->columns
 
