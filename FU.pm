@@ -639,8 +639,8 @@ sub _getfield($data, @a) {
     return $data->{$a[0]} if @a == 1 && !ref $a[0];
     require FU::Validate;
     my $schema = FU::Validate->compile(@a > 1 ? { keys => {@a} } : $a[0]);
-    my $res = $schema->validate($data);
-    fu->error(400, "Input validation failed") if !$res; # TODO: More detailed error message
+    my $res = eval { $schema->validate($data) };
+    fu->error(400, "Input validation failed") if $@; # TODO: More detailed error message
     return @a == 2 ? $res->data->{$a[0]} : $res->data;
 }
 
@@ -659,7 +659,6 @@ sub formdata {
             if (fu->header('content-type')||'') ne 'application/x-www-form-urlencoded';
         FU::Util::query_decode($FU::REQ->{data});
     } || fu->error(400, $@);
-    # TODO: Accept schema validation thing.
     _getfield $FU::REQ->{formdata}, @_;
 }
 
