@@ -640,8 +640,8 @@ sub _getfield($data, @a) {
     require FU::Validate;
     my $schema = FU::Validate->compile(@a > 1 ? { keys => {@a} } : $a[0]);
     my $res = eval { $schema->validate($data) };
-    fu->error(400, "Input validation failed") if $@; # TODO: More detailed error message
-    return @a == 2 ? $res->data->{$a[0]} : $res->data;
+    fu->error(400, "Input validation failed: $@") if $@;
+    return @a == 2 ? $res->{$a[0]} : $res;
 }
 
 sub query {
