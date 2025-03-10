@@ -1,4 +1,4 @@
-package FU::Pg 0.2;
+package FU::Pg 0.3;
 use v5.36;
 use FU::XS;
 

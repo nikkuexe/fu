@@ -1,4 +1,4 @@
-package FU::Validate 0.2;
+package FU::Validate 0.3;
 
 use v5.36;
 use experimental 'builtin', 'for_list';

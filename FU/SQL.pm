@@ -1,4 +1,4 @@
-package FU::SQL 0.2;
+package FU::SQL 0.3;
 use v5.36;
 use Exporter 'import';
 use Carp 'confess';
