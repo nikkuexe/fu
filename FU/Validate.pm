@@ -23,10 +23,10 @@ my %unknown_vals = map +($_,1), qw/remove reject pass/;
 my %missing_vals = map +($_,1), qw/create reject ignore/;
 
 sub _length($exp, $min, $max) {
-    +{ func => sub($v) {
+    [ func => sub($v) {
         my $got = ref $v eq 'HASH' ? keys %$v : ref $v eq 'ARRAY' ? @$v : length $v;
         (!defined $min || $got >= $min) && (!defined $max || $got <= $max) ? 1 : { expected => $exp, got => $got };
-    }}
+    }]
 }
 
 # Basically the same as ( regex => $arg ), but hides the regex error
@@ -100,7 +100,15 @@ our %default_validations = (
 sub _compile($schema, $validations, $rec) {
     my(%top, @val);
 
-    for my($name, $val) (ref $schema eq 'ARRAY' ? @$schema : %$schema) {
+    # 'func' is always evaluated last in hashref schemas.
+    my $func = ref $schema eq 'HASH' && $schema->{func};
+
+    for my($name, $val) (ref $schema eq 'HASH' ? %$schema : @$schema) {
+        if ($name eq 'func') {
+            push @val, $val if !$func;
+            next;
+        }
+
         if ($builtin{$name}) {
             confess "Invalid value for 'type': $val" if $name eq 'type' && !$type_vals{$val};
             confess "Invalid value for 'missing': $val" if $name eq 'missing' && !$missing_vals{$val};
@@ -112,12 +120,14 @@ sub _compile($schema, $validations, $rec) {
         my $t = $validations->{$name} || $default_validations{$name};
         confess "Unknown validation: $name" if !$t;
         confess "Recursion limit exceeded while resolving validation '$name'" if $rec < 1;
-        $t = ref $t eq 'HASH' ? $t : $t->($val);
+        $t = ref $t eq 'CODE' ? $t->($val) : $t;
 
         my $v = _compile($t, $validations, $rec-1);
         $v->{name} = $name;
         push @val, $v;
     }
+
+    push @val, $func if $func;
 
     my @keys = keys $top{keys}->%* if $top{keys};
 
@@ -128,7 +138,7 @@ sub _compile($schema, $validations, $rec) {
     }
 
     # Inherit some builtin options from validations
-    for my $t (@val) {
+    for my $t (grep ref $_ eq 'HASH', @val) {
         if ($top{type} && $t->{type} && $top{type} ne $t->{type}) {
             confess "Incompatible types, the schema specifies '$top{type}' but validation '$t->{name}' requires '$t->{type}'" if $schema->{type};
             confess "Incompatible types, '$t->[0]' requires '$t->{type}', but another validation requires '$top{type}'";
@@ -213,21 +223,20 @@ sub _validate_rec {
     }
 
     # validations
-    for ($c->{validations}->@*) {
-        my $r = _validate_rec($_, $_[1]);
-        return {
-            # If the error was a custom 'func' object, then make that the primary cause.
-            # This makes it possible for validations to provide their own error objects.
-            $r->{validation} eq 'func' && (!exists $r->{result} || keys $r->%* > 2) ? $r->%* : (error => $r),
-            validation => $_->{name},
-        } if $r;
-    }
-
-    # func
-    if ($c->{func}) {
-        my $r = $c->{func}->($_[1]);
-        return { %$r, validation => 'func' } if ref $r eq 'HASH';
-        return { validation => 'func', result => $r } if !$r;
+    for my $v ($c->{validations}->@*) {
+        if (ref $v eq 'CODE') {
+            my $r = $v->($_[1]);
+            return { %$r, validation => 'func' } if ref $r eq 'HASH';
+            return { validation => 'func', result => $r } if !$r;
+        } else {
+            my $r = _validate_rec($v, $_[1]);
+            return {
+                # If the error was a custom 'func' object, then make that the primary cause.
+                # This makes it possible for validations to provide their own error objects.
+                $r->{validation} eq 'func' && (!exists $r->{result} || keys $r->%* > 2) ? $r->%* : (error => $r),
+                validation => $v->{name},
+            } if $r;
+        }
     }
 }
 
@@ -669,10 +678,10 @@ assumes the first schema from the previous example.
 =item func => $sub
 
 Run the input through a subroutine to perform additional validation or
-normalization. The subroutine is only called after all other validations have
-succeeded. The subroutine is called with the input as its only argument.
-Normalization of the input can be done by assigning to the first argument or
-modifying its value in-place.
+normalization. When the schema is a hashref, the subroutine is only called
+after all other validations have succeeded. The subroutine is called with the
+input as its only argument.  Normalization of the input can be done by
+assigning to the first argument or modifying its value in-place.
 
 On success, the subroutine should return a true value. On failure, it should
 return either a false value or a hashref. The hashref will have the
@@ -873,9 +882,9 @@ considered "known".
 
 All other built-in options follow inheritance semantics: These options can be
 set in a custom validation, and they are inherited by the top-level schema.  If
-the same option is set in multiple validations a random one will be inherited,
-so that's not a good idea. The top-level schema can always override options set
-by custom validations.
+the same option is set in multiple validations, the final one will be
+inherited. The top-level schema can always override options set by custom
+validations.
 
 
 =head3 Global custom validations
