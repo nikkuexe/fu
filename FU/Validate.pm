@@ -103,12 +103,14 @@ sub _new { bless { validations => [], @_ }, __PACKAGE__ }
 
 
 sub _compile($schema, $custom, $rec, $top, $validations=$top->{validations}) {
+    my $iscompiled = $schema isa __PACKAGE__;
+
     # For hashref schemas, builtins always override other validations
     $schema = [
         map +($_, $schema->{$_}),
             (grep !$builtin{$_}, keys %$schema),
             (grep $builtin{$_}, keys %$schema),
-    ] if ref $schema eq 'HASH';
+    ] if ref $schema ne 'ARRAY';
 
     for my($name, $val) (@$schema) {
         if ($name eq 'type') {
@@ -156,6 +158,11 @@ sub _compile($schema, $custom, $rec, $top, $validations=$top->{validations}) {
             confess "Invalid value for 'accept_array': $val" if $name eq 'accept_array' && $val && $val ne 'first' && $val ne 'last';
             $val = $sort_vals{$val} || confess "Unknown value for 'sort': $val" if $name eq 'sort' && ref $val ne 'CODE';
             $top->{$name} = $val;
+            next;
+        }
+
+        if ($iscompiled && $name eq 'validations') {
+            push @$validations, @$val;
             next;
         }
 
