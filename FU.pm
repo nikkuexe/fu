@@ -1,4 +1,4 @@
-package FU 0.3;
+package FU 0.4;
 use v5.36;
 use Carp 'confess', 'croak';
 use IO::Socket;
