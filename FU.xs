@@ -126,6 +126,10 @@ void gzip_compress(IV level, SV *in)
   CODE:
     ST(0) = fugz_compress(aTHX_ level, in);
 
+void brotli_compress(IV level, SV *in)
+  CODE:
+    ST(0) = fubr_compress(aTHX_ level, in);
+
 void fdpass_send(int socket, int fd, SV *data)
   CODE:
     STRLEN buflen;
