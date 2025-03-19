@@ -71,6 +71,7 @@ static int fufdpass_recv(pTHX_ I32 ax, int socket, size_t len) {
     }
 
     SvCUR_set(buf, r);
+    SvPVX(buf)[r] = 0;
     ST(1) = buf;
     return 2;
 }
