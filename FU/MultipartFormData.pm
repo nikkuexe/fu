@@ -121,7 +121,7 @@ C<multipart/form-data>, which is typically used to handle file uploads.
 The entire request body is assumed to be in memory as a Perl string, but this
 module makes an attempt to avoid any further copies of data values.
 
-=head2 Parsing
+=head1 Parsing
 
 =over
 
@@ -138,7 +138,7 @@ tried.
 
 =back
 
-=head2 Field Object
+=head1 Field Object
 
 Each field is parsed into a field object that supports the following methods:
 
