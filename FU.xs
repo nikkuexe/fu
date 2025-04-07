@@ -18,7 +18,7 @@
 #define av_push_simple av_push
 #endif
 #ifndef BOOL_INTERNALS_sv_isbool_true
-#define BOOL_INTERNALS_sv_isbool_true(x) SvPVXtrue(x)
+#define BOOL_INTERNALS_sv_isbool_true(x) SvTRUEx(x)
 #endif
 
 /* Disable key/value struct packing in khashl, so we can safely take a pointer
