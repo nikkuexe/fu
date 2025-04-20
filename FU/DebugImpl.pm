@@ -75,10 +75,13 @@ my @tabs = (
         };
         h2_ 'Headers';
         table_ sub {
-            tr_ sub {
-                td_ $_;
-                td_ $r->{reshdr}{$_};
-            } for sort keys $r->{reshdr}->%*;
+            for my $k (sort keys $r->{reshdr}->%*) {
+                my $v = $r->{reshdr}{$k};
+                tr_ sub {
+                    td_ $k;
+                    td_ $_;
+                } for !defined $v ? () : ref $v ? @$v : ($v);
+            }
         };
         ('Response')
     },
