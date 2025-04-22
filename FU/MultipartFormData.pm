@@ -77,7 +77,7 @@ sub syswrite($o, $fh) {
 
 sub save($o, $fn) {
     open my $F, '>', $fn or confess "Error opening '$fn': $!";
-    $o->syswrite($F) or confess "Error writing to '$fn': $!";
+    defined $o->syswrite($F) or confess "Error writing to '$fn': $!";
 }
 
 sub describe($o) {
