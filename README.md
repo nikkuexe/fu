@@ -3,6 +3,8 @@
 FU (Framework Ultimatum) is a web development framework for Perl and a
 collection of handy utility modules.
 
+*Website:* More information @ [dev.yorhel.nl/fu](https://dev.yorhel.nl/fu).
+
 *Contributing:* Refer to my [contribution guidelines](https://dev.yorhel.nl/contributing).
 
 ## Project Status

@@ -1,4 +1,4 @@
-package FU::Log 0.4;
+package FU::Log 0.5;
 use v5.36;
 use Exporter 'import';
 use POSIX 'strftime';
