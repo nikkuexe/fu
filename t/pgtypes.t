@@ -21,10 +21,12 @@ sub v($type, $p_in, @args) {
     my $test = "$type $s_in" =~ s/\n/\\n/rg;
     utf8::encode($test);
     {
-        my $res = $conn->q("SELECT \$1::$type", $s_in)->text_params->val;
+        my $array = $conn->q("SELECT \$1::$type", $s_in)->text_params->flat;
+        my $res = $array->[0];
         ok is_bool($res), "$test is bool" if $type eq 'bool';
         ok created_as_number($res), "$test is number" if $type =~ /^(int|float)\d/;
         is_deeply $res, $p_out, "$test text->bin";
+        $array->[0] = 0; # Must be writable
     }
     {
         my $res = $conn->q("SELECT \$1::$type", $p_in)->text_results->val;
@@ -41,7 +43,11 @@ sub f($type, $p_in) {
     ok !eval { $conn->q("SELECT \$1::$type", $p_in)->val; 1 }, "$test fail";
 }
 
-ok !defined $conn->q('SELECT pg_sleep(0)')->val; # void
+{ # void
+    my $array = $conn->q('SELECT pg_sleep(0)')->flat;
+    ok !defined $array->[0];
+    $array->[0] = 0;
+}
 
 v bool => true,  undef, 1, 't';
 v bool => false, undef, 0, 'f';
@@ -165,5 +171,11 @@ is_deeply $conn->q("SELECT '[1:1][-2:-1][3:5]={{{1,2,3},{4,5,6}}}'::int[]")->val
 is $conn->q('SELECT ($1::int2[])[2]', [1,2,3,4])->val, 2;
 is $conn->q('SELECT ($1::int2vector)[1]', [1,2,3,4])->val, 2;
 is $conn->q('SELECT ($1::oidvector)[1]', [1,2,3,4])->val, 2;
+
+{
+    my $v = $conn->q("SELECT '{t,f,NULL}'::bool[]")->val;
+    is_deeply $v, [true, false, undef];
+    $_ = 0 for @$v;
+}
 
 done_testing;

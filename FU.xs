@@ -20,6 +20,12 @@
 #ifndef BOOL_INTERNALS_sv_isbool_true
 #define BOOL_INTERNALS_sv_isbool_true(x) SvTRUEx(x)
 #endif
+#ifndef newSV_true
+#define newSV_true() newSVsv(&PL_sv_yes)
+#endif
+#ifndef newSV_false
+#define newSV_false() newSVsv(&PL_sv_no)
+#endif
 
 /* Disable key/value struct packing in khashl, so we can safely take a pointer
  * to values inside the hash table. */
