@@ -294,6 +294,14 @@ void bin2perl(fupg_conn *c, int oid, SV *sv)
   CODE:
     ST(0) = fupg_bin2perl(aTHX_ c, oid, sv);
 
+void bin2text(fupg_conn *c, ...)
+  CODE:
+    XSRETURN(fupg_bintext(aTHX_ c, 0, ax, items));
+
+void text2bin(fupg_conn *c, ...)
+  CODE:
+    XSRETURN(fupg_bintext(aTHX_ c, 1, ax, items));
+
 
 MODULE = FU   PACKAGE = FU::Pg::txn
 
