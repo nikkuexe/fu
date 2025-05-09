@@ -20,7 +20,7 @@ our @EXPORT_OK = qw/
 sub utf8_decode :prototype($) {
     return if !defined $_[0];
     confess 'Invalid UTF-8' if !utf8::decode($_[0]);
-    confess 'Invalid control character' if $_[0] =~ /[\x00-\x08\x0b\x0c\x0e-\x1f]/;
+    confess 'Invalid control character' if $_[0] =~ /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
     $_[0]
 }
 
