@@ -1,5 +1,5 @@
 # Internal module used by FU.pm
-package FU::DebugImpl 0.5;
+package FU::DebugImpl 1.0;
 use v5.36;
 use utf8;
 use experimental 'for_list';

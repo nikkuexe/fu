@@ -1,4 +1,4 @@
-package FU::MultipartFormData 0.5;
+package FU::MultipartFormData 1.0;
 use v5.36;
 use Carp 'confess';
 use FU::Util 'utf8_decode';

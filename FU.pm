@@ -1,4 +1,4 @@
-package FU 0.5;
+package FU 1.0;
 use v5.36;
 use Carp 'confess', 'croak';
 use IO::Socket;
@@ -978,14 +978,6 @@ __END__
 
 FU - A Lean and Efficient Zero-Dependency Web Framework.
 
-=head1 EXPERIMENTAL
-
-This module is still in development: it's missing important functionality and
-there will likely be a few breaking API changes. This framework currently
-powers manned.org as a test. I'll do a stable 1.0 release once FU is used in
-production for vndb.org, which will take a few months in the best case
-scenario.
-
 =head1 SYNOPSIS
 
   use v5.36;
@@ -1010,6 +1002,11 @@ scenario.
   FU::run;
 
 =head1 DESCRIPTION
+
+FU is the backend web framework developed for L<VNDB.org|https://vndb.org/> and
+L<Manned.org|https://manned.org/>, but is also perfectly suitable for other
+projects. Besides a web framework, this distrubion also includes a bunch of
+handy utility functions and modules.
 
 =head2 Distribution Overview
 

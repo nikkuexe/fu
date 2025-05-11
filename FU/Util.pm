@@ -1,4 +1,4 @@
-package FU::Util 0.5;
+package FU::Util 1.0;
 
 use v5.36;
 use FU::XS;
@@ -97,11 +97,6 @@ __END__
 =head1 NAME
 
 FU::Util - Miscellaneous Utility Functions
-
-=head1 EXPERIMENTAL
-
-This module is still in development and there will likely be a few breaking API
-changes, see the main L<FU> module for details.
 
 =head1 SYNOPSIS
 
