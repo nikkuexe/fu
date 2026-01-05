@@ -180,7 +180,6 @@ record 1, 5, "";
 isrec {'content-length','0'}, {body => ''};
 $remote->close;
 ok !eval { $f->flush; 1 };
-like $@, qr/write error/;
 
 start;
 begin;

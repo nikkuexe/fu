@@ -417,7 +417,7 @@ static void fufcgi_flush(pTHX_ fufcgi *ctx) {
         hdr.type = FCGI_STDOUT;
         hdr.id = ctx->reqid;
         if (fufcgi_write_record(ctx, &hdr, ctx->buf) != FUFE_OK)
-            croak("write error: %s", strerror(errno));
+            croak("%s\n", strerror(errno));
         ctx->len = 0;
     }
 }
@@ -442,13 +442,13 @@ static void fufcgi_done(pTHX_ fufcgi *ctx) {
     hdr.type = FCGI_STDOUT;
     hdr.id = ctx->reqid;
     if (fufcgi_write_record(ctx, &hdr, ctx->buf) != FUFE_OK)
-        croak("write error: %s", strerror(errno));
+        croak("%s\n", strerror(errno));
 
     memcpy(ctx->buf+8, "\0\0\0\0\0\0\0\0", 8); /* FCGI_REQUEST_COMPLETE */
     hdr.type = FCGI_END_REQUEST;
     hdr.len = 8;
     if (fufcgi_write_record(ctx, &hdr, ctx->buf) != FUFE_OK)
-        croak("write error: %s", strerror(errno));
+        croak("%s\n", strerror(errno));
 
     ctx->reqid = ctx->len = ctx->off = 0;
 }
